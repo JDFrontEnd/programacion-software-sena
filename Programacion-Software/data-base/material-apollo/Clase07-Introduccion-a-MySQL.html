@@ -1,0 +1,2000 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Introducción a MySQL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+
+/* Layout: una diapositiva a la vez sobre papel cuadriculado de esquema; barra de control fija abajo */
+:root{
+  --bg:#EEF2F6; --paper:#FFFFFF; --ink:#13233A; --muted:#55657A; --line:#D3DCE6;
+  --accent:#E0861A; --accent-ink:#8A4C00; --blue:#2856A8; --blue-soft:#DCE7F7;
+  --ok:#1E7F4F; --bad:#B23A3A; --grid:rgba(40,86,168,.07); --ok-soft:#E3F2EA; --bad-soft:#F7E4E4; --accent-soft:#FBEEDC; --bar:rgba(238,242,246,.9);
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1724; --paper:#172235; --ink:#E6ECF4; --muted:#9AA9BD; --line:#2A3A52;
+  --accent:#F2A13D; --accent-ink:#F7BE74; --blue:#7FA8EE; --blue-soft:#1F3254;
+  --ok:#4FC28A; --bad:#EE7B7B; --grid:rgba(127,168,238,.06); --ok-soft:#183A2C; --bad-soft:#3E2124; --accent-soft:#3A2C17; --bar:rgba(15,23,36,.9); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1724; --paper:#172235; --ink:#E6ECF4; --muted:#9AA9BD; --line:#2A3A52;
+  --accent:#F2A13D; --accent-ink:#F7BE74; --blue:#7FA8EE; --blue-soft:#1F3254;
+  --ok:#4FC28A; --bad:#EE7B7B; --grid:rgba(127,168,238,.06); --ok-soft:#183A2C; --bad-soft:#3E2124; --accent-soft:#3A2C17; --bar:rgba(15,23,36,.9); color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;overflow-x:hidden}
+.deck{min-height:100%;display:flex;flex-direction:column;padding-inline:16px}
+.stage{flex:1;display:grid;place-items:center;padding-block:28px 96px}
+.slide{width:100%;max-width:980px;display:none;flex-direction:column;gap:22px;animation:in .45s ease both}
+.slide.active{display:flex}
+@keyframes in{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.05}
+h1{font-size:clamp(48px,10vw,112px);font-weight:800;letter-spacing:-.03em}
+h2{font-size:clamp(30px,5vw,50px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:20px;font-weight:700}
+p{margin:0;max-width:65ch}
+.lead{font-size:clamp(17px,2.2vw,21px);color:var(--muted)}
+code,.mono{font-family:var(--mono)}
+.hl{color:var(--accent-ink)}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.row>*{flex:1 1 260px;min-width:0}
+pre{margin:0;font-family:var(--mono);font-size:13.5px;line-height:1.6;overflow-x:auto;white-space:pre;color:var(--ink)}
+.k{color:var(--blue)} .s{color:var(--accent-ink)} .n{color:var(--ok)} .c{color:var(--muted)}
+
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 14px;font-weight:500}
+.btn:hover{border-color:var(--blue)}
+.btn.on{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+
+/* portada */
+.cover{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+.cover>*{min-width:0}
+@media (max-width:760px){.cover{grid-template-columns:1fr}}
+.typed{min-height:250px}
+.cursor{display:inline-block;width:8px;height:1.1em;background:var(--accent);vertical-align:-3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* escalado */
+.servers{display:flex;gap:10px;align-items:flex-end;min-height:150px;flex-wrap:wrap}
+.srv{width:46px;border-radius:6px;background:var(--blue-soft);border:2px solid var(--blue);display:flex;flex-direction:column;gap:4px;padding:6px;transition:height .35s}
+.srv i{display:block;height:5px;border-radius:2px;background:var(--blue);opacity:.6}
+.meter{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.meter b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* tipos */
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.typebox{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+.typebox>*{min-width:0}
+@media (max-width:760px){.typebox{grid-template-columns:1fr}}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:3px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);margin:0 6px 6px 0}
+dl{margin:0;display:grid;gap:10px}
+dt{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+dd{margin:0}
+
+/* sql vs doc */
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;font-variant-numeric:tabular-nums}
+th{background:var(--blue-soft);font-family:var(--mono);font-size:12px}
+.tblwrap{overflow-x:auto}
+.cap{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px}
+.fk{color:var(--accent-ink);font-weight:600}
+
+/* CAP */
+.capwrap{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:center}
+.capwrap>*{min-width:0}
+@media (max-width:760px){.capwrap{grid-template-columns:1fr}}
+svg text{font-family:var(--body)}
+.vtx{cursor:pointer}
+.vtx circle{fill:var(--paper);stroke:var(--line);stroke-width:2;transition:all .2s}
+.vtx.sel circle{fill:var(--accent);stroke:var(--accent)}
+.vtx text{fill:var(--ink);font-weight:700;font-size:22px}
+.vtx.sel text{fill:var(--paper)}
+.edge{stroke:var(--line);stroke-width:3}
+.edge.on{stroke:var(--accent);stroke-width:5}
+
+/* chooser & quiz */
+.q{display:grid;gap:10px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:12px 14px}
+.opt:hover{border-color:var(--blue)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.result{border-left:4px solid var(--accent);padding:12px 16px;background:var(--paper);border-radius:0 8px 8px 0}
+.score{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+ul.clean{margin:0;padding-left:20px;display:grid;gap:6px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vs>*{min-width:0}
+@media (max-width:640px){.vs{grid-template-columns:1fr}}
+.big{font-family:var(--display);font-size:44px;font-weight:800;letter-spacing:-.02em}
+
+/* barra */
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
+  background:var(--bar);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;justify-content:space-between}
+.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dot{width:10px;height:10px;border-radius:50%;border:0;background:var(--line);padding:0}
+.dot.on{background:var(--accent);width:24px;border-radius:5px}
+.counter{font-family:var(--mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
+.progress{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:3px;background:var(--accent);transition:width .3s}
+.hint{font-size:12px;color:var(--muted)}
+.pdfbtn{display:inline-flex;align-items:center;gap:6px;font-weight:600;border-color:var(--accent);color:var(--accent-ink)}
+.pdfbtn:disabled{opacity:.6;cursor:progress}
+.navgrp{display:flex;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px);z-index:20}
+.exporting .slide{animation:none!important}
+.exporting .bar,.exporting .progress,.exporting .hint{visibility:hidden}
+@media (max-width:560px){.pdfbtn .lbl{display:none}}
+
+/* guía GA2 */
+.meta{display:inline-flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.intro{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+.intro>*{min-width:0}
+@media (max-width:760px){.intro{grid-template-columns:1fr}}
+.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;counter-reset:st}
+.route button{width:100%;height:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px 12px;display:grid;gap:4px;font-size:14px;font-weight:500}
+.route button::before{counter-increment:st;content:"Etapa " counter(st);font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.route button:hover{border-color:var(--blue)}
+.route button.on{border-color:var(--accent);background:var(--accent-soft)}
+.endpoints{display:grid;gap:6px}
+.ep{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-family:var(--mono);font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.ep code{min-width:0;overflow-wrap:anywhere}
+.ep small{font-family:var(--body);color:var(--muted);flex-basis:100%;font-size:13px}
+.verb{font-weight:600;font-size:11px;padding:2px 7px;border-radius:4px;color:var(--paper);min-width:52px;text-align:center}
+.GET{background:var(--blue)} .POST{background:var(--ok)} .PUT{background:var(--accent-ink)} .DELETE{background:var(--bad)}
+@media (max-width:560px){.hint{display:none}}
+
+/* clase 01 */
+.arrow{text-align:center;font-size:22px;color:var(--accent-ink);line-height:1}
+.ev{display:grid;gap:10px;align-content:start}
+.timeline{display:flex;gap:4px;flex-wrap:wrap}
+.timeline button{border:1px solid var(--line);background:var(--blue-soft);color:var(--ink);border-radius:6px;padding:10px 8px;text-align:left;font-size:13px;display:grid;gap:2px;min-width:110px}
+.timeline button b{font-family:var(--mono);font-size:12px;color:var(--blue)}
+.timeline button.on{background:var(--accent-soft);border-color:var(--accent)}
+.flips{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.flip{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:16px;text-align:left;display:grid;gap:8px;min-height:130px;align-content:start}
+.flip .cap{margin:0}
+.flip .ans{color:var(--muted)}
+.flip.open{border-color:var(--blue)}
+.flip.open .ans{color:var(--ink)}
+.probs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.prob{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:16px;text-align:left;display:grid;gap:8px;align-content:start}
+.prob h3{font-size:18px}
+.prob .sol{border-top:1px dashed var(--line);padding-top:8px}
+.prob.open{border-color:var(--ok)}
+table.cmp{min-width:680px}
+table.cmp th,table.cmp td{vertical-align:top;padding:10px 12px;border-left:0;border-right:0}
+table.cmp td:first-child{font-weight:600;width:22%}
+table.cmp td{line-height:1.45}
+table.cmp td small{display:block;color:var(--muted);margin-top:4px;font-family:var(--mono);font-size:12px}
+.cell-hidden{cursor:pointer}
+.cell-hidden .txt{visibility:hidden}
+.cell-hidden::before{content:"Toque para revelar";display:block;font-family:var(--mono);font-size:12px;color:var(--accent-ink)}
+.acro{display:grid;gap:8px}
+.acro div{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start}
+.acro b{font-family:var(--display);font-size:30px;line-height:1;color:var(--accent-ink)}
+.acro b.w{font-size:16px;line-height:1.6}
+.nodes{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.node{border:2px solid var(--blue);border-radius:10px;padding:12px;text-align:center;background:var(--blue-soft);transition:all .25s}
+.node small{color:var(--muted)}
+.node.down{border-color:var(--bad);background:var(--bad-soft)}
+.node.stale{border-color:var(--accent);background:var(--accent-soft)}
+.link{font-family:var(--mono);font-size:11px;color:var(--ok);border-top:3px solid var(--ok);padding-top:4px;min-width:70px;text-align:center}
+.link.cut{color:var(--bad);border-top:3px dashed var(--bad)}
+.case-row{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.case-row:last-child{border-bottom:0}
+.case-row .chips .btn{padding:6px 12px}
+.case-ans{color:var(--ink)}
+.acc{display:grid;gap:10px}
+.acc details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.acc summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;gap:10px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::before{content:"+";font-family:var(--mono);color:var(--accent-ink);width:14px}
+.acc details[open] summary::before{content:"−"}
+.acc ul{margin-top:10px}
+.checklist{display:grid;gap:4px}
+.checklist label{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;cursor:pointer;border-bottom:1px solid var(--line)}
+.checklist label:last-child{border-bottom:0}
+.checklist input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok);flex:none}
+.meterbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meterbar div{height:100%;width:0;background:var(--ok);transition:width .3s}
+.cite{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.cite:last-child{border-bottom:0}
+.cite p{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
+.cite a{color:var(--blue)}
+.btn.sm{padding:5px 10px;font-size:13px}
+@media (max-width:560px){.nodes{grid-template-columns:1fr}.link{border-top:0;border-left:3px solid var(--ok);padding:4px 0 4px 8px;text-align:left}.link.cut{border-left:3px dashed var(--bad);border-top:0}}
+
+/* registro, juego y resultado */
+.reg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:end}
+.reg>div:last-child,.reg .err{grid-column:1/-1}
+.field{display:grid;gap:6px;min-width:0}
+.field label{font-size:13px;font-weight:600}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{min-height:140px;resize:vertical;line-height:1.5}
+.err{color:var(--bad);font-weight:600;margin:0}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--paper);font-weight:600}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+.pts .big{font-size:34px}
+.chip-score{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 12px;font-size:13px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-score b{color:var(--accent-ink);font-variant-numeric:tabular-nums}
+@media (max-width:700px){.counter{display:none}.chip-score{max-width:150px}}
+.gamebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gstat{font-family:var(--mono);font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--muted)}
+.gstat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:20px}
+.card{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;font-size:14px;text-align:left;max-width:300px;cursor:grab;box-shadow:0 1px 0 var(--line)}
+.card:hover{border-color:var(--blue)}
+.card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent)}
+.card.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+table.game td.slot{min-height:64px;height:64px;cursor:pointer;background:var(--bg);border:2px dashed var(--line);color:var(--muted);font-size:13px;transition:background .15s}
+table.game td.slot.target{border-color:var(--accent);background:var(--accent-soft)}
+table.game td.slot.done{border:1px solid var(--ok);background:var(--ok-soft);color:var(--ink);cursor:default;font-size:14px}
+table.game td.slot.flash{background:var(--bad-soft);border-color:var(--bad)}
+.case-row.locked .btn:not(.on){opacity:.5}
+.resgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:16px}
+.resgrid>*{min-width:0}
+@media (max-width:760px){.resgrid{grid-template-columns:1fr}}
+.restotal{display:grid;gap:8px;align-content:start}
+.restbl td:last-child,.restbl th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pill{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--muted)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.mid{background:var(--accent-soft);color:var(--accent-ink)}
+.confirm{border:1px solid var(--bad);background:var(--bad-soft);border-radius:8px;padding:12px;display:grid;gap:8px}
+.wc{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px}
+.acc details .hints{margin-top:10px}
+.acc details .hints summary{font-size:13px;font-weight:600;color:var(--accent-ink)}
+
+/* test y enunciado */
+.enun{font-size:16px}
+table.tpl td.todo{color:var(--muted);font-style:italic;text-align:center}
+.opt{display:flex;gap:12px;align-items:flex-start}
+.opt .lt{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600}
+.opt.picked{border-color:var(--blue);background:var(--blue-soft)}
+.opt.picked .lt{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.opt.right .lt{background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.opt.wrong .lt{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+.qhead{display:flex;justify-content:space-between;gap:8px}
+.qbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.qbar div{height:100%;background:var(--accent)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* ===== terminal (superficie oscura fija en ambos temas) ===== */
+:root{--term-bg:#0D1117;--term-bar:#161B22;--term-line:#262D38;--term-fg:#D7DEE7;--term-p:#6CB6FF;--term-s:#7EE787;--term-n:#F2CC60;--term-e:#FF7B72;--term-m:#8B949E;--term-h:#F0B072}
+.term{background:var(--term-bg);color:var(--term-fg);border-radius:10px;border:1px solid var(--term-line);display:flex;flex-direction:column;min-width:0;overflow:hidden;font-family:var(--mono);font-size:13px;line-height:1.5}
+.term-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--term-bar);border-bottom:1px solid var(--term-line);padding:7px 12px;font-size:12px;color:var(--term-m)}
+.term-bar b{color:var(--term-fg);font-weight:600}
+.term-reset{background:transparent;border:1px solid var(--term-line);color:var(--term-m);border-radius:6px;padding:3px 9px;font-family:var(--mono);font-size:11px}
+.term-reset:hover{color:var(--term-fg);border-color:var(--term-m)}
+.tout{padding:12px 14px;overflow:auto;height:340px;white-space:pre-wrap;word-break:break-word;cursor:text}
+.tl+.tl{margin-top:2px}
+.tin{display:flex;gap:8px;align-items:center;border-top:1px solid var(--term-line);padding:9px 14px}
+.tin .tp{color:var(--term-p);white-space:nowrap}
+.tin input{flex:1;min-width:0;background:transparent;border:0;color:var(--term-fg);font:inherit;padding:2px 0;outline:none}
+.term:focus-within{border-color:var(--term-p)}
+.t-p{color:var(--term-p)} .t-s{color:var(--term-s)} .t-n{color:var(--term-n)} .t-k{color:var(--term-n)} .t-e{color:var(--term-e)} .t-m{color:var(--term-m)} .t-h{color:var(--term-h)}
+.term .cursor{background:var(--term-fg)}
+
+/* diseño de diapositivas con terminal */
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+@media (max-width:860px){.tgrid{grid-template-columns:1fr}}
+.tside{display:grid;gap:10px;min-width:0}
+.cmdcard{display:grid;gap:4px;padding:12px 14px}
+.cmdcard code{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--blue);overflow-wrap:anywhere}
+.cmd{font-family:var(--mono);font-size:12.5px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:7px 10px;text-align:left;cursor:pointer;overflow-wrap:anywhere;max-width:100%}
+.cmd::before{content:"▶ ";color:var(--ok);font-size:10px}
+.cmd:hover{border-color:var(--ok)}
+.cmd.block{white-space:pre;overflow-x:auto;display:block;width:100%;line-height:1.5;padding:10px 12px;overflow-wrap:normal}
+.cmd.warn::before{color:var(--bad)}
+.cmd.warn:hover{border-color:var(--bad)}
+code{font-family:var(--mono);font-size:.92em;background:var(--blue-soft);color:var(--ink);padding:1px 5px;border-radius:4px}
+.cmdcard code,.cmd code{background:none;padding:0}
+.warnbox{border-left-color:var(--bad)}
+
+/* visor de documentos */
+.viewer{display:grid;gap:10px;padding:14px}
+.vhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vcount{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.vdocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.vdoc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;display:grid;gap:2px;background:var(--bg)}
+.vdoc div{display:flex;gap:6px;min-width:0}
+.vk{font-family:var(--mono);color:var(--muted);flex:none}
+.vv{font-weight:500;overflow-wrap:anywhere;min-width:0}
+.vdoc.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{background:var(--accent-soft);border-color:var(--accent)}100%{background:var(--bg)}}
+.vempty{color:var(--muted);font-style:italic;margin:0}
+.vrem{color:var(--bad);font-size:13px;margin:0}
+
+/* mapa de comandos */
+.cmdmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.cm{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 14px;text-align:left;display:grid;gap:6px;align-content:start}
+.cm:hover{border-color:var(--blue)}
+.cm .n{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.cm code{background:none;padding:0;font-weight:600;color:var(--blue);font-size:13px;overflow-wrap:anywhere}
+.crud{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;justify-self:start}
+.crud.C{background:var(--ok-soft);color:var(--ok)} .crud.R{background:var(--blue-soft);color:var(--blue)} .crud.U{background:var(--accent-soft);color:var(--accent-ink)} .crud.D{background:var(--bad-soft);color:var(--bad)} .crud.B{background:var(--line);color:var(--ink)}
+
+/* constructor de consultas */
+.builder{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.gen{background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:12px 14px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.opsref summary{cursor:pointer;font-weight:600;font-size:14px}
+.opsref table{margin-top:8px;min-width:0}
+
+/* laboratorio */
+.labscore{display:flex;justify-content:space-between;align-items:baseline}
+.labscore b{font-family:var(--display);font-size:28px}
+.retos{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:r}
+.retos li{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;font-size:14px}
+.retos li::before{counter-increment:r;content:counter(r);font-family:var(--mono);font-size:12px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.retos li.done{border-color:var(--ok);background:var(--ok-soft)}
+.retos li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.retos .rp{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.retos li.done .rp{color:var(--ok);font-weight:600}
+.retos details{grid-column:2/-1;font-size:13px}
+.retos summary{cursor:pointer;color:var(--accent-ink);font-weight:600;font-size:12px}
+.retos details code{display:block;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab .tout{height:420px}
+
+/* completar */
+.blanks{display:grid;gap:10px}
+.bl{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.bl .desc{font-size:14px;color:var(--muted)}
+.bl .line{font-family:var(--mono);font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;row-gap:6px}
+.bl input{width:auto;min-width:90px;padding:4px 8px;font-family:var(--mono);font-size:14px;border-style:dashed}
+.bl input.ok{border:1px solid var(--ok);background:var(--ok-soft)}
+.bl input.no{border:1px solid var(--bad);background:var(--bad-soft)}
+.bl .fb{font-size:13px;min-height:1em}
+
+/* ordenar */
+.order{display:grid;gap:8px}
+.ord{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:11px 14px;text-align:left;display:flex;gap:12px;align-items:center;font-size:15px}
+.ord .num{flex:none;width:28px;height:28px;border-radius:50%;border:1px dashed var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:13px;font-weight:600}
+.ord.set .num{border-style:solid;background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.ord.ok{border-color:var(--ok);background:var(--ok-soft)} .ord.ok .num{background:var(--ok);border-color:var(--ok)}
+.ord.no{border-color:var(--bad);background:var(--bad-soft)} .ord.no .num{background:var(--bad);border-color:var(--bad)}
+.ord code{background:none;padding:0;color:var(--blue);font-weight:600}
+
+/* chuleta */
+table.sheet{min-width:600px}
+table.sheet td:nth-child(3){font-family:var(--mono);font-size:13px;color:var(--blue);overflow-wrap:anywhere}
+table.sheet td:first-child{font-family:var(--mono);color:var(--muted);width:36px}
+.slide>*{min-width:0;max-width:100%}
+.stage{grid-template-columns:minmax(0,1fr)}.slide{min-width:0}
+
+/* ===== inventario ===== */
+.shelf{display:grid;gap:10px}
+.bins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bin{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:9px 11px;display:grid;gap:2px;background:var(--bg);min-width:0}
+.bin b{font-size:14px;overflow-wrap:anywhere}
+.bin small{color:var(--muted);font-size:12px}
+.bin .code{font-family:var(--mono);font-size:11px;color:var(--accent-ink)}
+.bin.low{border-left-color:var(--bad)}
+.bin.empty{border-style:dashed;border-left-style:dashed;border-left-color:var(--accent);background:transparent}
+
+.routebar{display:flex;gap:4px;flex-wrap:wrap}
+.routebar button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px 10px;text-align:left;display:grid;gap:2px;font-size:13px;min-width:120px;position:relative;overflow:hidden}
+.routebar button b{font-family:var(--mono);font-size:12px;color:var(--blue)}
+.routebar button.on{border-color:var(--accent);background:var(--accent-soft)}
+.routebar button.past{opacity:.6}
+.timerwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media (max-width:760px){.timerwrap{grid-template-columns:1fr}}
+.clock{display:grid;gap:12px;align-content:start}
+.clk{font-family:var(--display);font-size:clamp(64px,12vw,112px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.clk.end{color:var(--bad);animation:blink 1s steps(2) infinite}
+.clk.warn{color:var(--accent-ink)}
+
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:tk}
+.tasks li{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:14px}
+.tasks li::before{counter-increment:tk;content:counter(tk);font-family:var(--mono);font-size:12px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.tasks li.done{border-color:var(--accent);background:var(--accent-soft)}
+.tasks li.done::before{content:"…";background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.tasks li.ok{border-color:var(--ok);background:var(--ok-soft)}
+.tasks li.ok::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.tasks li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.tasks li.warn{border-color:var(--bad);background:var(--bad-soft)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lg.done{background:var(--accent)} .lg.ok{background:var(--ok)}
+
+.conds{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.conds li{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.conds li:last-child{border-bottom:0}
+.conds .ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--line);color:var(--muted)}
+.conds li.ok .ic{background:var(--ok);color:var(--paper)}
+.conds li.bad .ic{background:var(--bad);color:var(--paper)}
+.conds small{display:block;color:var(--muted);font-size:12px}
+.builderbox{padding:12px 14px;display:block}
+.builderbox summary{cursor:pointer;font-weight:600}
+.builderbox[open] summary{margin-bottom:10px}
+.pbform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.pbform input{padding:7px 9px;font-size:14px}
+.builderbox .gen{margin-bottom:8px}
+table.inv{min-width:620px;font-size:13px}
+table.inv td:nth-child(4),table.inv td:nth-child(5){text-align:right;font-variant-numeric:tabular-nums}
+table.inv th:nth-child(4),table.inv th:nth-child(5){text-align:right}
+table.inv tr.flash td{animation:flash 1.6s ease}
+table.inv td.bad{color:var(--bad);font-weight:600}
+table.inv .emptyrow td{color:var(--muted);font-style:italic;text-align:center}
+table.fields{min-width:0}
+
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.checks li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.checks li::before{content:"□";font-family:var(--mono);color:var(--muted)}
+.jsprev{max-height:300px;overflow:auto;white-space:pre;font-size:12px}
+
+.crit{display:grid;gap:10px}
+.critrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) 56px;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);background:var(--paper);border-radius:8px}
+.critrow .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.critrow .bar div{height:100%;background:var(--blue)}
+.critrow b.pct{font-family:var(--display);font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
+.critrow.total{border-color:var(--ink)}
+.critrow small{display:block;color:var(--muted);font-size:12px}
+@media (max-width:560px){.critrow{grid-template-columns:1fr 50px}.critrow .bar{grid-column:1/-1;grid-row:2}}
+
+.rname{font-family:var(--display);font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1.1;min-height:1.1em;color:var(--accent-ink)}
+.rname.spin{opacity:.6}
+.rtask{font-size:17px;border-left:4px solid var(--accent);padding-left:12px}
+.tasks li code,.conds code{overflow-wrap:anywhere}
+.stage{grid-template-columns:minmax(0,1fr)}.slide{min-width:0}.slide>*{min-width:0;max-width:100%}
+/* ===== supermercado ===== */
+.axisbox{display:grid;gap:12px}
+.axctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--accent);width:100%}
+.axis{position:relative;height:118px;margin:4px 14px 0}
+.axis .line{position:absolute;left:0;right:0;top:78px;height:2px;background:var(--line)}
+.axis .band{position:absolute;top:70px;height:18px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:4px}
+.axis .tick{position:absolute;top:84px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.axis .tick::before{content:"";position:absolute;left:50%;top:-8px;width:1px;height:6px;background:var(--muted)}
+.axis .fr{position:absolute;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;transition:all .25s;text-align:center}
+.axis .fr .dot2{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid var(--muted)}
+.axis .fr b{font-size:12px;white-space:nowrap}
+.axis .fr small{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.axis .fr.in .dot2{background:var(--ok);border-color:var(--ok)}
+.axis .fr.in b{color:var(--ok)}
+.axis .fr.out{opacity:.45}
+.checkrow{display:flex;flex-wrap:wrap;gap:8px}
+.checkrow label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-family:var(--mono);font-size:13px;cursor:pointer;background:var(--bg)}
+.checkrow input{width:16px;height:16px;accent-color:var(--blue)}
+.checkrow label:has(input:checked){border-color:var(--blue);background:var(--blue-soft)}
+.sortcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.sc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:2px;background:var(--bg);position:relative;transition:all .25s}
+.sc .pos{position:absolute;top:6px;right:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sc b{font-size:14px}
+.sc small{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sc.skip{opacity:.35;border-style:dashed}
+.sc.cut{opacity:.35;border-style:dotted}
+.sc.show{border-color:var(--ok);background:var(--ok-soft)}
+.sc .why{font-family:var(--mono);font-size:10px;color:var(--bad)}
+.big0{font-size:.8em;background:var(--bad-soft);color:var(--bad)}
+.sheet td:nth-child(2){font-family:var(--mono);font-size:12.5px;color:var(--blue);overflow-wrap:anywhere}
+table.sheet{min-width:0}
+.sheet td:first-child{font-family:var(--body);color:var(--ink);width:auto}
+.cards4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+/* ===== relaciones ===== */
+.twoways{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tw{display:grid;gap:6px;align-content:start;min-width:0}
+.tw small{color:var(--muted);font-size:12px}
+pre.mini{margin:0;background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:10px;font-size:12px;overflow-x:auto}
+.modview{display:grid;gap:12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start}
+.mgrid .cap{margin-bottom:6px}
+.relbox{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.relbox{grid-template-columns:1fr}}
+#relSvg text{fill:var(--ink);font-family:var(--body);font-size:13px}
+#relSvg .bx{fill:var(--bg);stroke:var(--blue);stroke-width:1.5}
+#relSvg .bx2{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+#relSvg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+#relSvg .lb{fill:var(--accent-ink);font-family:var(--mono);font-size:12px;font-weight:600}
+.tree{font-family:var(--mono);font-size:13px;line-height:1.9;padding:14px 16px;overflow-x:auto}
+.tree .k{color:var(--muted)}
+.tree button.leaf{font:inherit;border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:0 6px;cursor:pointer}
+.tree button.leaf:hover{border-color:var(--accent)}
+.tree button.leaf.on{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.tree .s{color:var(--ok)}
+.tree .ind{padding-left:20px}
+.edoc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);font-size:13px;display:grid;gap:4px}
+.edoc h4{margin:0;font-size:14px}
+.edoc .gen2{display:flex;flex-wrap:wrap;gap:4px}
+.edoc .tag{margin:0}
+.edoc .rv{border-left:3px solid var(--accent);padding-left:8px;font-size:12.5px}
+.edoc .rv b{font-family:var(--mono)}
+.edocs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.edoc.flash{animation:flash 1.6s ease}
+.links{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:640px){.links{grid-template-columns:1fr}}
+.lcol{display:grid;gap:8px;align-content:start}
+.lcard{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;text-align:left;display:grid;gap:2px;font-size:14px;transition:all .2s}
+.lcard small{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.lcard .rf{color:var(--accent-ink);font-weight:600}
+.lcard:hover{border-color:var(--blue)}
+.lcard.on{border-color:var(--accent);background:var(--accent-soft)}
+.lcard.hit{border-color:var(--ok);background:var(--ok-soft)}
+.lcard.dim{opacity:.45}
+.steps2{display:grid;gap:6px}
+.steps2>div{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.n2{flex:none;width:22px;height:22px;border-radius:50%;background:var(--blue);color:var(--paper);display:grid;place-items:center;font-family:var(--mono);font-size:12px}
+.nm{display:grid;gap:6px;font-size:13px}
+.nmrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.nmrow:last-child{border-bottom:0}
+.nmrow .mid{font-family:var(--mono);font-size:11px;color:var(--accent-ink);text-align:center;border:1px solid var(--accent);border-radius:999px;padding:2px 8px;background:var(--accent-soft)}
+.nmrow .r{text-align:right}
+.decq{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.decq:last-child{border-bottom:0}
+.decq p{margin:0;font-size:14px}
+.decq .chips .btn{padding:5px 12px;font-size:13px}
+.buckets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bucket{border:2px dashed var(--line);background:var(--paper);border-radius:10px;padding:12px;min-height:140px;text-align:left;display:grid;gap:8px;align-content:start;cursor:pointer}
+.bucket.target{border-color:var(--accent);background:var(--accent-soft)}
+.bucket.shake{animation:shake .4s}
+.bl2{display:grid;gap:6px}
+.bl2 .placed{font-size:13px;border:1px solid var(--ok);background:var(--ok-soft);border-radius:6px;padding:6px 9px}
+@media (max-width:560px){.buckets,.twoways{grid-template-columns:1fr}}
+.model svg .mb rect{fill:var(--blue-soft);stroke:var(--blue);stroke-width:1.5}
+.model svg .mb.o rect{fill:var(--accent-soft);stroke:var(--accent)}
+.model svg .mt{fill:var(--ink);font-family:var(--mono);font-size:15px;font-weight:600}
+.model svg .ms{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.model svg .ml{stroke:var(--muted);stroke-width:1.5;fill:none}
+.model svg .mlb{fill:var(--accent-ink);font-family:var(--mono);font-size:12px;font-weight:700}
+.model svg .mls{fill:var(--blue);font-family:var(--mono);font-size:11px}
+
+/* ===== Compass ===== */
+.shot{margin:0;display:grid;gap:6px;min-width:0;align-content:start}
+.shot img{width:100%;border-radius:8px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(19,35,58,.08);cursor:zoom-in;background:#fff}
+.shot figcaption{font-size:12.5px;color:var(--muted)}
+.lightbox{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.85);display:grid;place-items:center;padding:56px 16px 16px}
+.lightbox img{max-width:min(1200px,100%);max-height:100%;border-radius:8px;background:#fff}
+.lightbox .btn{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px}
+.anat{font-size:14px;line-height:2}
+.anat .p{font:inherit;border:1px dashed transparent;background:none;border-radius:4px;padding:0 3px;cursor:pointer;color:var(--ink)}
+.anat .p:hover,.anat .p.on{border-color:var(--accent);background:var(--accent-soft)}
+.anat .k{color:var(--blue)} .anat .s{color:var(--ok)} .anat .n{color:var(--accent-ink)}
+.nest .lvl{border:2px solid var(--blue);border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--paper)}
+.nest .lvl.col{border-color:var(--accent);background:var(--accent-soft)}
+.nest .lvl.doc{border-color:var(--ok);background:var(--ok-soft);border-width:1px}
+.blocks{display:grid;gap:10px;align-content:start}
+.blk{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:4px;background:var(--paper)}
+.blk p{margin:0;color:var(--muted)}
+.blk .crud{justify-self:start}
+.blk.now{border:2px solid var(--ok)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tool{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 14px;text-align:left;display:grid;gap:4px;align-content:start}
+.tool b{font-size:16px}
+.tool small{font-family:var(--mono);color:var(--muted);font-size:11.5px}
+.tool.on{border-color:var(--accent);background:var(--accent-soft)}
+.tool.dim{opacity:.45}
+.flowline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.flowline .nd{border:2px solid var(--blue);border-radius:8px;padding:8px 12px;background:var(--paper);display:grid;gap:2px}
+.flowline .nd small{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.flowline .ar{font-family:var(--mono);color:var(--accent-ink);font-size:12px;text-align:center}
+.stepsx{margin:0;padding-left:22px;display:grid;gap:8px}
+.stepsx a{color:var(--blue)}
+.uri{font-family:var(--mono);font-size:14px;background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:12px;display:flex;flex-wrap:wrap;gap:2px;row-gap:6px}
+.uri button{font:inherit;color:inherit;background:none;border:1px dashed #3b4554;border-radius:4px;padding:2px 3px;cursor:pointer}
+.uri button.on{border-color:var(--term-n);background:rgba(242,204,96,.15)}
+.uri .u1{color:#79C0FF}.uri .u2{color:#7EE787}.uri .u3{color:#FF7B72}.uri .u4{color:#F2CC60}.uri .u5{color:#D2A8FF}
+tr.hl-row td{background:var(--ok-soft)!important}
+.result a{color:var(--blue)}
+.errs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.err2{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:10px 12px;background:var(--paper);display:grid;gap:4px;text-align:left}
+.err2 code{background:var(--bad-soft);color:var(--bad)}
+.err2 .fix{display:none;border-top:1px dashed var(--line);padding-top:6px;color:var(--ink)}
+.err2.open{border-left-color:var(--ok)}
+.err2.open .fix{display:block}
+.err2 small{color:var(--muted)}
+/* simulador */
+.simwrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);gap:14px;align-items:start}
+@media (max-width:900px){.simwrap{grid-template-columns:1fr}}
+.cmpwin{display:grid;grid-template-columns:190px minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper);min-height:420px}
+@media (max-width:640px){.cmpwin{grid-template-columns:1fr}}
+.cside{background:var(--bg);border-right:1px solid var(--line);padding:12px;display:grid;gap:8px;align-content:start}
+.cbrand{font-family:var(--display);font-weight:800;font-size:20px}
+.ctree{display:grid;gap:2px;font-size:13px}
+.ctree .t-db{font-weight:600;padding:3px 4px}
+.ctree .t-db.sys{font-weight:400;color:var(--muted)}
+.ctree button{font:inherit;text-align:left;background:none;border:0;padding:3px 4px 3px 20px;border-radius:4px;cursor:pointer;color:var(--ink)}
+.ctree button.on{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.cmain{padding:12px;display:grid;gap:10px;align-content:start;min-width:0}
+.ccrumb{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.ctabs{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;border-bottom:1px solid var(--line);padding-bottom:6px;color:var(--muted)}
+.ctabs .on{color:var(--ok);font-weight:600;border-bottom:3px solid var(--ok);padding-bottom:4px}
+.cquery{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cquery input{flex:1;min-width:160px;font-family:var(--mono);font-size:13px;padding:7px 9px}
+.cbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;position:relative}
+.cadd{position:relative}
+.cmenu{position:absolute;top:110%;left:0;z-index:5;background:var(--term-bg);border-radius:8px;padding:6px;display:grid;min-width:180px}
+.cmenu button{background:none;border:0;color:#fff;text-align:left;padding:8px 10px;border-radius:6px;font-weight:600;cursor:pointer}
+.cmenu button:hover{background:#262D38}
+.cviews{display:flex;gap:4px}
+.cdlg{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:10px;display:grid;gap:8px}
+.cdlg textarea{font-family:var(--mono);font-size:13px;min-height:120px}
+.cdocs{display:grid;gap:8px}
+.cdoc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:12.5px;position:relative;background:var(--bg)}
+.cdoc .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+.cdoc .acts button{border:1px solid var(--line);background:var(--paper);border-radius:5px;font-size:12px;padding:2px 7px;cursor:pointer}
+.cdoc .row{display:grid;grid-template-columns:minmax(80px,auto) 1fr auto;gap:8px}
+.cdoc .ty{color:var(--muted);font-size:11px}
+.cdoc .fk{color:var(--ink);font-weight:600}
+.cdoc .fv.s{color:var(--ok)} .cdoc .fv.n{color:var(--accent-ink)} .cdoc .fv.o{color:var(--bad)}
+.cdoc pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cdoc.flash{animation:flash 1.6s ease}
+.cdoc .del{border-top:1px dashed var(--bad);margin-top:6px;padding-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-family:var(--body)}
+.cempty{color:var(--muted);font-style:italic;padding:20px;text-align:center;border:1px dashed var(--line);border-radius:8px}
+table.ctbl{font-family:var(--mono);font-size:12px;min-width:520px}
+.uri button{overflow-wrap:anywhere;word-break:break-all;text-align:left}
+.opt{overflow-wrap:anywhere}
+.case-row,.case-row p{overflow-wrap:anywhere;min-width:0}
+.cdoc .row:first-child{margin-right:62px}.cdoc pre{margin-right:62px}
+
+/* ===== SQLite ===== */
+kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--paper)}
+pre.mini2{font-size:12px}
+.mres{display:grid;gap:6px;min-width:0}
+.mres:empty{display:none}
+.mres .tblwrap{max-height:320px;overflow:auto}
+.mres table{font-size:13px;min-width:0}
+.mres td.null{color:var(--muted);font-style:italic}
+.mres td.num{text-align:right;font-variant-numeric:tabular-nums}
+.okmsg{border-left:4px solid var(--ok);background:var(--ok-soft);padding:8px 12px;border-radius:0 6px 6px 0;font-size:14px}
+.errmsg{border-left:4px solid var(--bad);background:var(--bad-soft);padding:8px 12px;border-radius:0 6px 6px 0;font-size:14px;overflow-wrap:anywhere}
+.errmsg code{background:transparent;color:var(--bad);font-weight:600}
+.errmsg small,.okmsg small{display:block;color:var(--ink);margin-top:4px}
+.btn.warnb{border-color:var(--bad);color:var(--bad)}
+.tq{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tq:last-child{border-bottom:0}
+.tq p{margin:0;font-size:14px}
+.tq .chips .btn{padding:4px 10px;font-size:13px;font-family:var(--mono)}
+.tq .fb{font-size:13px}
+.er{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.ent2{border:2px solid var(--blue);border-radius:8px;overflow:hidden;background:var(--paper);font-size:13.5px}
+.ent2 .h{background:var(--blue);color:var(--paper);font-weight:700;padding:6px 10px;text-align:center}
+.ent2 button{display:grid;grid-template-columns:30px 1fr;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:5px 8px;font:inherit;color:inherit;cursor:pointer}
+.ent2 button .k{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent-ink)}
+.ent2 button.on{background:var(--accent-soft)}
+.ent2 button.hl{background:var(--ok-soft)}
+.relbtn{font-family:var(--mono);font-size:12px;border:1px dashed var(--accent);background:var(--paper);border-radius:6px;padding:6px;cursor:pointer;color:var(--accent-ink);text-align:center}
+.relbtn.on{background:var(--accent-soft);border-style:solid}
+.joinviz{display:grid;grid-template-columns:1fr 60px 1fr;gap:0;align-items:start;position:relative}
+.joinviz .col{display:grid;gap:6px}
+.joinviz .jr{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12.5px;background:var(--bg);min-height:42px}
+.joinviz .jr b{font-family:var(--mono);color:var(--accent-ink)}
+.joinviz .jr.nomatch{border-style:dashed;opacity:.6}
+.joinviz svg{grid-column:2;grid-row:1/99;width:100%;height:100%}
+.joinviz svg path{stroke:var(--ok);stroke-width:2;fill:none}
+.joinviz .cap{margin-bottom:2px}
+table.builder2{min-width:720px;font-size:13px}
+table.builder2 input[type=text]{padding:4px 6px;font-size:13px;font-family:var(--mono)}
+table.builder2 select{padding:4px 6px;font-size:13px}
+table.builder2 input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
+table.builder2 td{vertical-align:middle}
+/* simulador */
+.dbw{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+.dbbar{background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dbst{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.dbbody{display:grid;grid-template-columns:230px minmax(0,1fr)}
+@media (max-width:720px){.dbbody{grid-template-columns:1fr}}
+.dbside{border-right:1px solid var(--line);padding:12px;display:grid;gap:6px;align-content:start;background:var(--bg)}
+#schema{font-size:13px;display:grid;gap:4px}
+#schema details{border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:4px 8px}
+#schema summary{cursor:pointer;font-weight:600}
+#schema .colr{font-family:var(--mono);font-size:11.5px;display:flex;gap:6px;justify-content:space-between;padding:1px 0}
+#schema .colr i{font-style:normal;color:var(--muted)}
+#schema .colr b{color:var(--accent-ink);font-size:10px}
+.dbmain{padding:12px;display:grid;gap:10px;align-content:start;min-width:0}
+.dbtab{font:inherit;background:none;border:0;padding:0 0 4px;color:var(--muted);cursor:pointer}
+.dbtab.on{color:var(--ok);font-weight:600;border-bottom:3px solid var(--ok)}
+#ed{font-family:var(--mono);font-size:13.5px;min-height:150px;background:var(--term-bg);color:var(--term-fg);border-color:var(--term-line)}
+.dbmsg{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+#snips .cmd{font-size:11.5px}
+
+/* ===== clase 07 · MySQL ===== */
+:root{--wb-bg:#F4F6F9;--wb-head:#E3E8EF;--wb-sel:#CFE0F6;--wb-ok:#1E7F4F;--wb-warn:#A86A00;--wb-err:#B23A3A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wb-bg:#121B29;--wb-head:#1C2940;--wb-sel:#22406E;--wb-ok:#4FC28A;--wb-warn:#F2B14D;--wb-err:#EE7B7B}}
+:root[data-theme="dark"]{--wb-bg:#121B29;--wb-head:#1C2940;--wb-sel:#22406E;--wb-ok:#4FC28A;--wb-warn:#F2B14D;--wb-err:#EE7B7B}
+.ex{display:grid;gap:8px;min-width:0}
+.ex textarea.gen{min-height:0;border:1px solid var(--line);font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical;width:100%;padding:12px 14px}
+.ex .note{font-size:13px;color:var(--muted)}
+.ex>*,.exout,.exout>*,.vs>*,.vs>div>*{min-width:0}
+.exout{display:grid;gap:8px}
+.outlog{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper);font-family:var(--mono);font-size:12px}
+.outlog .lh{background:var(--wb-head);padding:4px 10px;font-weight:600;color:var(--muted);font-family:var(--body);font-size:12px}
+.outlog .lr{display:grid;grid-template-columns:22px 34px minmax(0,1.4fr) minmax(0,1.6fr) 74px;gap:8px;padding:5px 10px;border-top:1px solid var(--line);align-items:start}
+.outlog .lr span{overflow-wrap:anywhere}
+.outlog .ic{font-weight:700}
+.outlog .lr.ok .ic{color:var(--wb-ok)} .outlog .lr.warn .ic{color:var(--wb-warn)} .outlog .lr.err .ic{color:var(--wb-err)}
+.outlog .lr.err .m{color:var(--wb-err)}
+@media (max-width:640px){.outlog .lr{grid-template-columns:22px minmax(0,1fr)}.outlog .lr .n,.outlog .lr .d{display:none}.outlog .lr .a{grid-column:2}.outlog .lr .m{grid-column:2}}
+.explain{border-left:4px solid var(--wb-err);background:var(--bad-soft);padding:8px 12px;border-radius:6px;font-size:14px}
+.rgrid table.cmp td,.rgrid table.cmp th{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.rgrid td.nul{color:var(--muted);font-style:italic}
+.rgrid td.chg{background:var(--accent-soft)!important;font-weight:600}
+.rtabs{display:flex;gap:4px;flex-wrap:wrap}
+.rtabs button{border:1px solid var(--line);background:var(--paper);border-radius:6px 6px 0 0;padding:3px 10px;font-size:12px;font-family:var(--mono)}
+.rtabs button.on{background:var(--wb-sel);border-color:var(--blue)}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:700px){.ba{grid-template-columns:1fr}}
+.prep{font-family:var(--mono);font-size:11.5px;color:var(--blue);background:var(--blue-soft);border-radius:6px;padding:4px 8px}
+/* workbench */
+.wb{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--wb-bg);box-shadow:0 10px 30px rgba(19,35,58,.10)}
+.wbbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--wb-head);font-size:13px}
+.wbbar b{font-family:var(--display)}
+.wbbar .sp{flex:1}
+.wbbody{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:420px}
+@media (max-width:760px){.wbbody{grid-template-columns:minmax(0,1fr)}.wbnav{border-right:0;border-bottom:1px solid var(--line)}}
+.wbnav{border-right:1px solid var(--line);padding:10px;font-size:13px;display:grid;gap:4px;align-content:start;background:var(--paper)}
+.wbnav details{margin-left:8px}
+.wbnav summary{cursor:pointer}
+.wbnav .colr{display:flex;justify-content:space-between;gap:6px;font-family:var(--mono);font-size:11.5px;padding-left:14px}
+.wbnav .colr i{color:var(--muted);font-style:normal}
+.wbmain{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;min-width:0;align-content:start}
+.wbmain>*{min-width:0}
+.wbmain .cmd,.chips .cmd{white-space:normal;max-width:100%}
+.ex{grid-template-columns:minmax(0,1fr)}
+.wbtools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wbtools label{font-size:12px;display:flex;gap:5px;align-items:center;color:var(--muted);white-space:nowrap}
+#ed{width:100%;min-height:170px;font-family:var(--mono);font-size:13px;line-height:1.55;background:var(--term-bg,#0E1726);color:var(--term-fg,#E6ECF4);border-radius:8px;padding:10px 12px;border:1px solid var(--line);resize:vertical}
+/* script analyzer */
+.scan{font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;max-height:430px;overflow:auto}
+.scan .cm{color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(85,101,122,.08) 6px 12px)}
+.scan .run{background:var(--ok-soft);color:var(--ink);border-radius:3px}
+.scan .bad{background:var(--bad-soft);color:var(--bad);font-weight:700;outline:2px solid var(--bad);border-radius:3px}
+.scan .stop{opacity:.55}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+.legend2 span{display:inline-flex;gap:6px;align-items:center}
+.legend2 i{width:16px;height:12px;border-radius:3px;display:inline-block}
+/* labs */
+.lab2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.lab2 div{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:2px;min-width:0}
+.lab2 code{font-size:12px;color:var(--muted)}
+.lab2 b{font-family:var(--mono);font-size:18px;overflow-wrap:anywhere}
+.cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cs .srvbox{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;display:grid;gap:4px}
+.cs .srvbox.on{border:2px solid var(--accent);background:var(--accent-soft)}
+.cs .srvbox b{font-family:var(--display);font-size:18px}
+.cs .srvbox small{color:var(--muted)}
+.model7 svg{width:100%;height:auto;max-width:760px}
+.model7 .bx{fill:var(--paper);stroke:var(--blue);stroke-width:2}
+.model7 .hd{fill:var(--blue)}
+.model7 .ht{fill:var(--paper);font-family:var(--mono);font-weight:600;font-size:14px}
+.model7 .tx{fill:var(--ink);font-family:var(--mono);font-size:12.5px}
+.model7 .pk{fill:var(--accent-ink);font-family:var(--mono);font-size:10px;font-weight:700}
+.model7 .ln{stroke:var(--ink);stroke-width:1.6;fill:none}
+.model7 .lb{fill:var(--accent-ink);font-family:var(--mono);font-size:13px;font-weight:700}
+.pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pager button.on{background:var(--blue);color:var(--paper);border-color:var(--blue)}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="deck">
+<main class="stage" id="stage">
+
+<!-- 1 -->
+<section class="slide" data-title="Portada">
+  <div class="cover" style="grid-template-columns:1fr">
+    <div style="display:grid;gap:18px">
+      <span class="eyebrow">Clase 07 · Bases de datos relacionales · De SQLite a MySQL</span>
+      <h1 style="font-size:clamp(44px,8vw,96px)">Introducción a <span class="hl">MySQL</span></h1>
+      <p class="lead">Creamos una tienda con dos tablas relacionadas, <b>categorias</b> y <b>productos</b>, las modificamos con <b>ALTER TABLE</b> y las consultamos con funciones, filtros, orden y agrupaciones. Cada ejemplo se ejecuta en un simulador que imita a MySQL Workbench.</p>
+      <div class="chips">
+        <span class="meta"><span class="cap" style="margin:0">Base de datos</span><b class="mono">tienda</b></span>
+        <span class="meta"><span class="cap" style="margin:0">Tablas</span><b>categorias · productos</b></span>
+        <span class="meta"><span class="cap" style="margin:0">Herramienta</span><b>MySQL Workbench</b></span>
+        <span class="meta"><span class="cap" style="margin:0">Al final</span><b>Reto + quiz de 10 preguntas</b></span>
+      </div>
+      <div class="panel ex" data-ex="hola" data-auto="1"></div>
+      <p class="hint" style="display:block">Los recuadros de código se pueden editar. Debajo de cada uno aparece la cuadrícula de resultados y el panel <b>Output</b>, igual que en Workbench.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="¿Qué es MySQL?">
+  <span class="eyebrow">Conceptos</span>
+  <h2>MySQL es un servidor de bases de datos</h2>
+  <p class="lead">MySQL es un sistema gestor de bases de datos relacionales (SGBD) de código abierto, hoy de Oracle. A diferencia de SQLite, que es un archivo, MySQL es un <b>programa servidor</b> que queda encendido y atiende a muchos clientes a la vez. Toque cada pieza:</p>
+  <div class="cs" id="cs"></div>
+  <div class="result" id="csTxt"></div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="MySQL vs SQLite">
+  <span class="eyebrow">Lo que ya sabe y lo que cambia</span>
+  <h2>De SQLite a MySQL</h2>
+  <p class="lead">El SQL es casi el mismo: SELECT, INSERT, UPDATE, DELETE, WHERE, JOIN y GROUP BY se escriben igual. Cambian la forma de trabajar y algunos detalles de sintaxis.</p>
+  <div class="tblwrap panel" style="padding:0"><table class="cmp"><thead><tr><th>Tema</th><th>SQLite (clases 5 y 6)</th><th>MySQL (hoy)</th></tr></thead><tbody>
+    <tr><td>Dónde viven los datos</td><td>Un archivo <code>.db</code></td><td>Un servidor (puerto 3306) con varias bases</td></tr>
+    <tr><td>Programa gráfico</td><td>DB Browser for SQLite</td><td>MySQL Workbench, phpMyAdmin</td></tr>
+    <tr><td>Usuarios</td><td>No tiene</td><td>Usuarios, contraseñas y permisos</td></tr>
+    <tr><td>Autonumérico</td><td><code>INTEGER PRIMARY KEY AUTOINCREMENT</code></td><td><code>INT AUTO_INCREMENT PRIMARY KEY</code></td></tr>
+    <tr><td>Tipos de datos</td><td>Flexibles: acepta casi cualquier valor</td><td>Estrictos: <code>DECIMAL(12,2)</code>, <code>VARCHAR(100)</code>…</td></tr>
+    <tr><td>Unir textos</td><td><code>'a' || 'b'</code></td><td><code>CONCAT('a', 'b')</code></td></tr>
+    <tr><td>Cambiar el tipo de una columna</td><td>No se puede directamente</td><td><code>ALTER TABLE … MODIFY COLUMN</code></td></tr>
+    <tr><td>Motor de almacenamiento</td><td>Uno solo</td><td>Varios; el normal es <code>InnoDB</code> (transacciones y claves foráneas)</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="Primeros pasos">
+  <span class="eyebrow">Antes de crear tablas</span>
+  <h2>Crear la base y entrar en ella</h2>
+  <div class="vs">
+    <ol class="stepsx">
+      <li>Instale <b>MySQL Community Server</b> y <b>MySQL Workbench</b> (o use XAMPP, que trae phpMyAdmin).</li>
+      <li>Abra Workbench y entre a la conexión <b>Local instance</b> con el usuario <code>root</code>.</li>
+      <li>Cree la base de datos con <code>CREATE DATABASE</code>. Un servidor puede tener muchas bases.</li>
+      <li>Selecciónela con <code>USE</code>. Si lo olvida, MySQL responde <code>Error 1046: No database selected</code>.</li>
+      <li>Ejecute con el rayo ⚡ (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>) o solo la sentencia del cursor (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>).</li>
+    </ol>
+    <div class="panel ex" data-ex="crearBD"></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="Tipos de datos">
+  <span class="eyebrow">Tipos de datos del ejemplo</span>
+  <h2>INT, VARCHAR y DECIMAL</h2>
+  <div class="vs">
+    <div class="tblwrap panel" style="padding:0"><table class="cmp"><thead><tr><th>Tipo</th><th>Guarda</th><th>En el ejemplo</th></tr></thead><tbody>
+      <tr><td><code>INT</code></td><td>Enteros (hasta unos 2.147 millones)</td><td>id, stock, id_categorias</td></tr>
+      <tr><td><code>VARCHAR(n)</code></td><td>Texto de hasta n caracteres</td><td>nombre (100), descripcion (255)</td></tr>
+      <tr><td><code>DECIMAL(p, s)</code></td><td>Números exactos: p dígitos en total, s de ellos decimales</td><td>precio (12,2), luego valor (15,3)</td></tr>
+      <tr><td><code>AUTO_INCREMENT</code></td><td>MySQL pone el número siguiente solo</td><td>id_categorias, id_productos</td></tr>
+      <tr><td><code>NOT NULL</code></td><td>El dato es obligatorio</td><td>nombre, precio, stock</td></tr>
+      <tr><td><code>DEFAULT 0</code></td><td>Valor si no se envía ninguno</td><td>stock</td></tr>
+    </tbody></table></div>
+    <div class="panel" style="display:grid;gap:10px;align-content:start">
+      <div class="cap">¿Cómo guarda DECIMAL un número?</div>
+      <div class="builder">
+        <div class="field"><label for="dv">Número</label><input id="dv" value="2500000.4567" autocomplete="off"></div>
+        <div class="field"><label for="dp">p (dígitos)</label><input id="dp" value="12" autocomplete="off"></div>
+        <div class="field"><label for="ds">s (decimales)</label><input id="ds" value="2" autocomplete="off"></div>
+      </div>
+      <pre class="gen" id="dSql"></pre>
+      <div class="big" id="dOut" style="font-family:var(--mono);overflow-wrap:anywhere"></div>
+      <p class="hint" style="display:block" id="dWhy"></p>
+      <div class="chips"><button class="cmd" data-d="2500000.4567,12,2">DECIMAL(12,2)</button><button class="cmd" data-d="2500000.4567,15,3">DECIMAL(15,3)</button><button class="cmd" data-d="99999999999,12,2">Demasiado grande</button></div>
+    </div>
+  </div>
+  <div class="result">Para dinero use siempre <code>DECIMAL</code> y no <code>FLOAT</code>: DECIMAL guarda el valor exacto, sin errores de redondeo.</div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="El modelo">
+  <span class="eyebrow">Modelo lógico de la tienda</span>
+  <h2>Una categoría tiene muchos productos</h2>
+  <div class="panel model7"><svg viewBox="0 0 760 250" role="img" aria-label="categorias 1 a muchos productos">
+    <rect class="bx" x="20" y="30" width="250" height="130" rx="6"/><path class="hd" d="M20 36a6 6 0 0 1 6-6h238a6 6 0 0 1 6 6v24H20z"/><text class="ht" x="145" y="51" text-anchor="middle">categorias</text>
+    <text class="pk" x="30" y="82">PK</text><text class="tx" x="58" y="82" text-decoration="underline">id_categorias INT</text>
+    <text class="tx" x="58" y="108">nombre VARCHAR(100)</text><text class="tx" x="58" y="134">descripcion VARCHAR(255)</text>
+    <rect class="bx" x="470" y="30" width="270" height="182" rx="6"/><path class="hd" d="M470 36a6 6 0 0 1 6-6h258a6 6 0 0 1 6 6v24H470z"/><text class="ht" x="605" y="51" text-anchor="middle">productos</text>
+    <text class="pk" x="480" y="82">PK</text><text class="tx" x="508" y="82" text-decoration="underline">id_productos INT</text>
+    <text class="tx" x="508" y="108">nombre VARCHAR(100)</text><text class="tx" x="508" y="134">valor DECIMAL(15,3)</text><text class="tx" x="508" y="160">stock INT</text>
+    <text class="pk" x="480" y="186">FK</text><text class="tx" x="508" y="186">id_categorias INT</text>
+    <path class="ln" d="M270 78 H370 V182 H470"/><line class="ln" x1="282" y1="70" x2="282" y2="86"/><line class="ln" x1="288" y1="70" x2="288" y2="86"/>
+    <line class="ln" x1="455" y1="182" x2="470" y2="174"/><line class="ln" x1="455" y1="182" x2="470" y2="182"/><line class="ln" x1="455" y1="182" x2="470" y2="190"/>
+    <text class="lb" x="292" y="70">1</text><text class="lb" x="436" y="176">N</text>
+  </svg></div>
+  <div class="vs">
+    <div class="result"><b>Se lee:</b> una categoría (Tecnología) puede tener muchos productos; cada producto pertenece a una sola categoría. Por eso la clave foránea <code>id_categorias</code> está en <b>productos</b>, el lado "muchos".</div>
+    <div class="result">La columna se llamaba <code>precio</code>. En el ejemplo la renombramos a <code>valor</code> con <code>ALTER TABLE</code>, por eso el diagrama ya muestra el nombre final.</div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-title="CREATE TABLE categorias">
+  <span class="eyebrow">Paso 1 del ejemplo</span>
+  <h2>Crear la tabla categorias</h2>
+  <div class="panel anat" id="anat"></div>
+  <div class="result" id="anatTxt">Toque cada parte de la instrucción.</div>
+  <div class="panel ex" data-ex="s0"></div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="CREATE TABLE productos">
+  <span class="eyebrow">Paso 2 del ejemplo</span>
+  <h2>Crear la tabla productos</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <p><code>precio DECIMAL(12,2) NOT NULL</code>: hasta 10 dígitos enteros y 2 decimales, obligatorio.</p>
+      <p><code>stock INT NOT NULL DEFAULT 0</code>: si al insertar no se envía el stock, MySQL pone 0.</p>
+      <p><code>id_categorias INT REFERENCES categorias (id_categorias)</code>: la intención es relacionar el producto con su categoría. Hay un detalle importante que vemos en la siguiente diapositiva.</p>
+      <p><code>DESCRIBE productos;</code> muestra cómo quedó la tabla: columnas, tipos, si aceptan NULL y qué claves tienen.</p>
+    </div>
+    <div class="panel ex" data-ex="s1"></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="REFERENCES en línea">
+  <span class="eyebrow">Atención · Clave foránea</span>
+  <h2>¿De verdad quedó relacionada?</h2>
+  <div class="result warnbox"><b>En MySQL 8.0 y 8.4, las versiones más usadas</b>, escribir <code>REFERENCES</code> al final de la columna se acepta pero <b>se ignora</b>: no se crea la clave foránea y MySQL no revisa que la categoría exista. Desde MySQL 9.7 esa forma sí crea la clave foránea. La forma que funciona en todas las versiones es la línea <code>FOREIGN KEY</code> aparte.</div>
+  <div class="ba">
+    <div class="panel ex" data-ex="fkA"></div>
+    <div class="panel ex" data-ex="fkB"></div>
+  </div>
+  <p class="hint" style="display:block">El simulador se comporta como MySQL 8. Pruebe las dos versiones: la de la izquierda deja guardar un producto con la categoría 99, que no existe; la de la derecha lo rechaza con el error 1452.</p>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-title="Comentarios en el script">
+  <span class="eyebrow">Su script, tal como está</span>
+  <h2>¿Qué se ejecuta y qué no?</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <p><code>/* … */</code> comenta varias líneas y <code>--</code> comenta hasta el final de la línea. En el script de la clase se usan comentarios para "apagar" lo que ya se ejecutó.</p>
+      <div class="result warnbox"><b>Los comentarios /* */ no se anidan.</b> El segundo <code>/*</code> no abre nada nuevo: el primer <code>*/</code> cierra todo el bloque. Por eso el <code>*/</code> final queda suelto y MySQL lo lee como código: error 1064.</div>
+      <div class="legend2"><span><i style="background:var(--ok-soft);outline:1px solid var(--ok)"></i>Se ejecuta</span><span><i style="background:var(--line)"></i>Comentado</span><span><i style="background:var(--bad-soft);outline:2px solid var(--bad)"></i>Error</span><span><i style="background:var(--paper);outline:1px dashed var(--muted)"></i>No llega a ejecutarse</span></div>
+      <p id="scanSum"></p>
+      <div class="chips"><button class="btn sm primary" id="scanRun">▶ Ejecutar este script en el simulador</button></div>
+    </div>
+    <div class="scan" id="scan"></div>
+  </div>
+  <div id="scanOut"></div>
+  <div class="result"><b>Sobre DROP TABLE:</b> al inicio del script se borran las tablas para empezar de cero. Si la clave foránea existiera de verdad, habría que borrar primero <code>productos</code> (la hija) y luego <code>categorias</code>; al revés, MySQL responde con el error 3730. Escribir <code>DROP TABLE IF EXISTS</code> evita el error cuando la tabla todavía no existe.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-title="INSERT categorías">
+  <span class="eyebrow">Paso 3 del ejemplo</span>
+  <h2>Insertar varias filas a la vez</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <p>Un solo <code>INSERT</code> con varios grupos de paréntesis separados por comas inserta todas las filas. No se envía <code>id_categorias</code>: <code>AUTO_INCREMENT</code> asigna 1, 2, 3, 4 y 5.</p>
+      <p>El panel Output de Workbench responde <code>5 row(s) affected Records: 5 Duplicates: 0 Warnings: 0</code>.</p>
+      <div class="result">Los textos van entre comillas simples. Las tildes y la ñ funcionan bien porque MySQL 8 usa <code>utf8mb4</code> por defecto.</div>
+    </div>
+    <div class="panel ex" data-ex="s2"></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-title="ALTER TABLE">
+  <span class="eyebrow">Pasos 4 y 5 del ejemplo</span>
+  <h2>Cambiar la estructura con ALTER TABLE</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <p><code>MODIFY COLUMN precio DECIMAL(15,3)</code> cambia el tipo: ahora caben 12 dígitos enteros y 3 decimales.</p>
+      <p><code>RENAME COLUMN precio TO valor</code> cambia el nombre. Desde ese momento, escribir <code>precio</code> da <code>Error 1054: Unknown column 'precio'</code>.</p>
+      <div class="result warnbox"><b>Detalle de MODIFY:</b> reemplaza la definición completa de la columna. Como no se repitió <code>NOT NULL</code>, la columna quedó aceptando NULL (mire la columna <b>Null</b> antes y después). Para conservarlo: <code>MODIFY COLUMN precio DECIMAL(15,3) NOT NULL;</code></div>
+    </div>
+    <div class="panel ex" data-ex="s3"></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="INSERT productos">
+  <span class="eyebrow">Paso 6 del ejemplo</span>
+  <h2>Insertar los productos</h2>
+  <div class="vs">
+    <div class="panel ex" data-ex="s5"></div>
+    <div style="display:grid;gap:10px;align-content:start">
+      <p>Las columnas se nombran en el mismo orden que los valores: <code>(nombre, valor, stock, id_categorias)</code>. Ya se usa <code>valor</code>, el nombre nuevo.</p>
+      <div class="result warnbox"><b>Para revisar:</b> el Mouse quedó en la categoría 2 (Electrodomésticos), el Monitor en la 3 (Ropa) y el Disco SSD en la 4 (Deportes). Todos deberían estar en la 1 (Tecnología). Como la clave foránea en línea se ignora, MySQL tampoco revisaría un número de categoría inexistente. En el reto final se corrige.</div>
+      <div class="result">Los números se escriben <b>sin</b> puntos de miles: <code>2500000</code>, no <code>2.500.000</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="UPDATE">
+  <span class="eyebrow">Pasos 7 y 8 del ejemplo</span>
+  <h2>Actualizar nombre y stock</h2>
+  <div style="display:grid;gap:14px">
+    <div style="display:grid;gap:10px;align-content:start;min-width:0">
+      <div class="panel ex" data-ex="s6"></div>
+      <div class="result warnbox"><b>Ojo:</b> el producto 1 es el Computador portátil. Este UPDATE lo deja llamándose "impresora laser". Si la idea era la impresora, el WHERE debía ser <code>id_productos = 7</code>.</div>
+    </div>
+    <div style="display:grid;gap:10px;align-content:start;min-width:0">
+      <div class="panel ex" data-ex="s8"></div>
+      <div class="vs"><div class="result"><b>Rows matched vs Changed:</b> MySQL cuenta como cambiada solo la fila cuyo valor es distinto. El producto 1 ya tenía stock 10, así que ese UPDATE encuentra 1 fila y cambia 0.</div>
+      <div class="result"><b>Safe Updates:</b> Workbench viene con el modo seguro activo. Un UPDATE o DELETE sin un WHERE que use la clave primaria da <code>Error 1175</code>.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-title="Funciones de agregación">
+  <span class="eyebrow">1 · Funciones de agregación</span>
+  <h2>COUNT, SUM, AVG, MAX y MIN</h2>
+  <p class="lead">Toman muchas filas y devuelven un solo valor. Desde aquí, los ejemplos usan la tienda completa: 5 categorías y 8 productos con el stock ya actualizado.</p>
+  <div class="tabs" id="agTabs"></div>
+  <div class="vs"><div class="panel ex" id="agEx"></div><div class="result" id="agTxt"></div></div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-title="Funciones matemáticas">
+  <span class="eyebrow">2 · Funciones matemáticas</span>
+  <h2>ROUND, CEIL y FLOOR</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <div class="tabs" id="maTabs"></div>
+      <div class="panel ex" id="maEx"></div>
+      <div class="result" id="maTxt"></div>
+    </div>
+    <div class="panel" style="display:grid;gap:10px;align-content:start">
+      <div class="cap">Laboratorio · escriba un número</div>
+      <div class="field"><label for="nv">Número</label><input id="nv" value="85000.4567" autocomplete="off"></div>
+      <div class="lab2" id="nOut"></div>
+      <div class="chips"><button class="cmd" data-n="2.5">2.5</button><button class="cmd" data-n="2.4999">2.4999</button><button class="cmd" data-n="-2.5">-2.5</button><button class="cmd" data-n="349999.995">349999.995</button></div>
+      <p class="hint" style="display:block">Con negativos: CEIL(-2.5) da -2, porque -2 es "más arriba" que -2.5. FLOOR(-2.5) da -3.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-title="Funciones de texto">
+  <span class="eyebrow">3 · Funciones de texto</span>
+  <h2>UPPER, LOWER, CONCAT y CHAR_LENGTH</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <div class="tabs" id="txTabs"></div>
+      <div class="panel ex" id="txEx"></div>
+      <div class="result" id="txTxt"></div>
+    </div>
+    <div class="panel" style="display:grid;gap:10px;align-content:start">
+      <div class="cap">Laboratorio · escriba un texto</div>
+      <div class="field"><label for="tv">Texto</label><input id="tv" value="Mouse inalámbrico" autocomplete="off"></div>
+      <div class="lab2" id="tOut"></div>
+      <p class="hint" style="display:block"><code>CHAR_LENGTH</code> cuenta letras; <code>LENGTH</code> cuenta bytes. Una tilde o una ñ ocupan 2 bytes en utf8mb4, por eso pueden dar números distintos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-title="Filtros y operadores">
+  <span class="eyebrow">4 · Filtros y operadores</span>
+  <h2>WHERE, AND, OR, NOT, BETWEEN e IN</h2>
+  <div class="tabs" id="fiTabs"></div>
+  <div class="vs"><div class="panel ex" id="fiEx"></div><div class="result" id="fiTxt"></div></div>
+  <div class="panel" style="display:grid;gap:10px">
+    <div class="cap">Arme su filtro</div>
+    <div class="builder">
+      <div class="field"><label for="bc">Columna</label><select id="bc"><option>valor</option><option>stock</option><option>id_categorias</option></select></div>
+      <div class="field"><label for="bo">Operador</label><select id="bo"><option>&gt;</option><option>&lt;</option><option>&gt;=</option><option>&lt;=</option><option>=</option><option>&lt;&gt;</option><option>BETWEEN</option><option>IN</option></select></div>
+      <div class="field"><label for="bv">Valor</label><input id="bv" value="100000" autocomplete="off"></div>
+      <div class="field"><label for="bx">Y además</label><select id="bx"><option value="">— nada —</option><option value="AND stock > 10">AND stock &gt; 10</option><option value="OR stock = 0">OR stock = 0</option><option value="AND NOT id_categorias = 1">AND NOT id_categorias = 1</option></select></div>
+    </div>
+    <pre class="gen" id="bSql"></pre>
+    <div class="chips"><button class="btn primary sm" id="bRun">▶ Ejecutar</button><span class="hint" style="display:block">Para BETWEEN escriba <code>50000 AND 500000</code>; para IN, <code>1, 2, 4</code>.</span></div>
+    <div id="bOut"></div>
+  </div>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-title="LIKE">
+  <span class="eyebrow">4 · Filtros y operadores</span>
+  <h2>LIKE: buscar por partes del texto</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <div class="tabs" id="lkTabs"></div>
+      <div class="panel ex" id="lkEx"></div>
+    </div>
+    <div style="display:grid;gap:10px;align-content:start">
+      <div class="tblwrap panel" style="padding:0"><table class="cmp"><thead><tr><th>Patrón</th><th>Significa</th></tr></thead><tbody>
+        <tr><td><code>'M%'</code></td><td>Empieza por M</td></tr><tr><td><code>'%a'</code></td><td>Termina en a</td></tr><tr><td><code>'%USB%'</code></td><td>Contiene USB en cualquier parte</td></tr><tr><td><code>'_o%'</code></td><td>La segunda letra es o</td></tr></tbody></table></div>
+      <div class="result"><code>%</code> = cero o más caracteres. <code>_</code> = exactamente un carácter. En MySQL, LIKE no distingue mayúsculas ni tildes con la configuración por defecto: <code>'%inalambrico%'</code> encuentra "inalámbrico".</div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 -->
+<section class="slide" data-title="Ordenar y limitar">
+  <span class="eyebrow">5 · Ordenamiento y limitación</span>
+  <h2>ORDER BY, LIMIT, OFFSET y DISTINCT</h2>
+  <div class="tabs" id="orTabs"></div>
+  <div class="vs"><div class="panel ex" id="orEx"></div><div class="result" id="orTxt"></div></div>
+  <div class="panel" style="display:grid;gap:10px">
+    <div class="cap">Paginación: así muestran las tiendas en línea "página 1, 2, 3…"</div>
+    <div class="pager"><span class="hint" style="display:block">Productos por página:</span><select id="pgSize"><option>2</option><option selected>3</option><option>4</option></select><span id="pgBtns" class="pager"></span></div>
+    <pre class="gen" id="pgSql"></pre>
+    <div id="pgOut"></div>
+    <p class="hint" style="display:block">Fórmula: <code>OFFSET = (página − 1) × productos por página</code>. Siempre con <code>ORDER BY</code>, para que el orden no cambie entre páginas.</p>
+  </div>
+</section>
+
+<!-- 21 -->
+<section class="slide" data-title="GROUP BY y HAVING">
+  <span class="eyebrow">6 · Agrupación de registros</span>
+  <h2>GROUP BY y HAVING</h2>
+  <div class="tabs" id="grTabs"></div>
+  <div class="vs"><div class="panel ex" id="grEx"></div><div class="result" id="grTxt"></div></div>
+  <div class="result"><b>WHERE filtra filas antes de agrupar; HAVING filtra grupos después.</b> Por eso <code>COUNT(*) &gt; 2</code> va en HAVING: en el WHERE todavía no existen los grupos. Con GROUP BY, el SELECT solo debe llevar las columnas agrupadas y funciones de agregación.</div>
+</section>
+
+<!-- 22 -->
+<section class="slide" data-title="Simulador">
+  <span class="eyebrow">Simulador · se comporta como MySQL 8 en Workbench</span>
+  <h2>MySQL Workbench de práctica</h2>
+  <div class="wb">
+    <div class="wbbar"><b>MySQL Workbench</b><span class="mono">Local instance MySQL80 · root</span><span class="sp"></span><span class="mono" id="wbState">Cargando motor…</span></div>
+    <div class="wbbody">
+      <aside class="wbnav"><div class="cap" style="margin:0">SCHEMAS</div><div id="nav"></div>
+        <div class="chips" style="margin-top:8px"><button class="btn sm" id="wbFull">Tienda completa</button><button class="btn sm" id="wbEmpty">Base vacía</button></div></aside>
+      <div class="wbmain">
+        <div class="wbtools"><button class="btn primary sm" id="wbAll" title="Ctrl+Shift+Enter">⚡ Ejecutar todo / selección</button><button class="btn sm" id="wbCur" title="Ctrl+Enter">⚡ Sentencia del cursor</button><label><input type="checkbox" id="wbSafe" checked> Safe Updates</label><label><input type="checkbox" id="wbStop" checked> Detener en errores</label></div>
+        <textarea id="ed" spellcheck="false" aria-label="Editor SQL">USE tienda;
+
+SELECT p.nombre, c.nombre AS categoria, p.valor, p.stock
+FROM productos AS p
+INNER JOIN categorias AS c ON p.id_categorias = c.id_categorias
+ORDER BY p.valor DESC;</textarea>
+        <div class="chips" id="snips"></div>
+        <div id="wbOut"></div>
+      </div>
+    </div>
+  </div>
+  <p class="hint" style="display:block">Si selecciona parte del texto, "Ejecutar todo / selección" ejecuta solo lo seleccionado, igual que Workbench. Admite CREATE, ALTER (MODIFY, RENAME, ADD), DROP, INSERT, UPDATE, DELETE, SELECT, DESCRIBE y SHOW TABLES.</p>
+</section>
+
+<!-- 23 -->
+<section class="slide" data-title="Reto">
+  <span class="eyebrow">Laboratorio · se corrige solo</span>
+  <h2>Reto: ordene la tienda</h2>
+  <div class="vs">
+    <div style="display:grid;gap:10px;align-content:start">
+      <div class="labscore"><span class="cap" style="margin:0">Progreso</span><b class="score" id="labScore">0 / 6</b></div>
+      <ol class="retos" id="retos"></ol>
+      <div class="chips"><button class="btn sm" id="labReset">Volver a la tienda inicial</button></div>
+    </div>
+    <div class="panel" style="display:grid;gap:10px;align-content:start">
+      <textarea class="gen" id="labEd" spellcheck="false" aria-label="Editor del reto" style="min-height:150px;font-family:var(--mono);font-size:13px">-- Escriba aquí y pulse Ejecutar (Ctrl+Enter)
+SELECT * FROM productos;</textarea>
+      <div class="chips"><button class="btn primary sm" id="labRun">⚡ Ejecutar</button></div>
+      <div id="labOut"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 -->
+<section class="slide" data-title="Errores comunes">
+  <span class="eyebrow">Códigos de error de MySQL</span>
+  <h2>Errores comunes y cómo resolverlos</h2>
+  <div class="errs" id="errs"></div>
+</section>
+
+<!-- 25 -->
+<section class="slide" data-title="Quiz">
+  <span class="eyebrow">Evaluación · 10 preguntas</span>
+  <h2>Quiz: introducción a MySQL</h2>
+  <div class="panel q" id="quiz"></div>
+</section>
+
+<!-- 26 -->
+<section class="slide" data-title="Resumen">
+  <span class="eyebrow">Para repasar</span>
+  <h2>Resumen de la clase</h2>
+  <div class="tblwrap panel" style="padding:0"><table class="cmp sheet" id="sheet"><thead><tr><th>Tema</th><th>SQL</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="panel">
+    <div class="cap">Documentación oficial de MySQL</div>
+    <div class="cite"><p>Claves foráneas en línea (REFERENCES) en MySQL 8.0</p><a class="btn sm" href="https://dev.mysql.com/doc/refman/8.0/en/ansi-diff-foreign-keys.html" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="cite"><p>Funciones de agregación</p><a class="btn sm" href="https://dev.mysql.com/doc/refman/8.0/en/aggregate-functions.html" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="cite"><p>Funciones matemáticas</p><a class="btn sm" href="https://dev.mysql.com/doc/refman/8.0/en/mathematical-functions.html" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="cite"><p>Funciones de texto</p><a class="btn sm" href="https://dev.mysql.com/doc/refman/8.0/en/string-functions.html" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="cite"><p>ALTER TABLE</p><a class="btn sm" href="https://dev.mysql.com/doc/refman/8.0/en/alter-table.html" target="_blank" rel="noopener">Abrir</a></div>
+  </div>
+  <p class="hint" style="display:block">El simulador usa SQLite por dentro con una capa que imita a MySQL 8: mensajes del panel Output, códigos de error, decimales de DECIMAL y funciones CONCAT, CEIL, FLOOR y CHAR_LENGTH. Para el trabajo real, use MySQL Workbench.</p>
+</section>
+
+</main>
+<nav class="bar" aria-label="Navegación">
+  <button class="btn" id="prev" aria-label="Anterior">←</button>
+  <div class="dots" id="dots"></div>
+  <div class="navgrp">
+    <span class="counter" id="counter"></span>
+    <button class="btn pdfbtn" id="pdfBtn" hidden aria-label="Descargar PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="lbl">Descargar PDF</span></button>
+    <button class="btn" id="next" aria-label="Siguiente">→</button>
+  </div>
+</nav>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const slides=$$('.slide'); let cur=0;
+const slideIdx=t=>slides.findIndex(s=>s.dataset.title===t);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let toastT;function toast(m,keep){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);if(!keep)toastT=setTimeout(()=>t.hidden=true,3200)}
+
+/* ================= navegación ================= */
+slides.forEach((s,i)=>{const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label',(i+1)+'. '+s.dataset.title);b.onclick=()=>go(i);$('#dots').appendChild(b)});
+function go(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.classList.toggle('active',j===cur));
+  $$('.dot').forEach((d,j)=>d.classList.toggle('on',j===cur));
+  $('#counter').textContent=(cur+1)+' / '+slides.length;
+  $('#progress').style.width=((cur+1)/slides.length*100)+'%';
+  $('#prev').disabled=cur===0;$('#next').disabled=cur===slides.length-1;
+  try{history.replaceState(null,'','#s'+(cur+1))}catch(e){}
+  window.scrollTo(0,0);
+  if(slides[cur].dataset.title==='Simulador')nav();
+  slides[cur].querySelectorAll('.ex[data-auto]').forEach(el=>el._run&&el._run());
+}
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,summary'))return;if(e.key==='ArrowRight'||e.key==='PageDown')go(cur+1);if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1)});
+let tx=null;
+document.addEventListener('touchstart',e=>{tx=e.target.closest('.tblwrap,.gen,input,textarea,pre,.scan,.wb,.outlog')?null:e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60)go(cur+(dx<0?1:-1));tx=null});
+
+/* ================= motor MySQL simulado ================= */
+let SQL=null;
+const ready=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-asm.js';
+  s.onload=()=>initSqlJs().then(x=>{SQL=x;ok()}).catch(ko);s.onerror=()=>ko(new Error('load'));document.head.appendChild(s)});
+
+/* divide un script en sentencias, quitando comentarios como lo hace MySQL */
+function scanScript(src){
+  const segs=[];let i=0,n=src.length,mode='code',start=0;const stmts=[];let buf='',bs=-1;
+  const pushSeg=(t,a,b)=>{if(b>a)segs.push({t,a,b})};
+  let segStart=0;
+  const flushStmt=(end)=>{const txt=buf.trim();if(txt)stmts.push({text:txt,a:bs,b:end});buf='';bs=-1};
+  while(i<n){
+    const c=src[i],d=src[i+1];
+    if(c==='/'&&d==='*'){pushSeg('code',segStart,i);const j=src.indexOf('*/',i+2);const e=j<0?n:j+2;pushSeg('cm',i,e);i=e;segStart=i;buf+=' ';continue}
+    if((c==='-'&&d==='-'&&/[\s]/.test(src[i+2]||' '))||c==='#'){pushSeg('code',segStart,i);let j=src.indexOf('\n',i);if(j<0)j=n;pushSeg('cm',i,j);i=j;segStart=i;continue}
+    if(c==="'"||c==='"'||c==='`'){let j=i+1;while(j<n){if(src[j]==='\\'){j+=2;continue}if(src[j]===c){if(src[j+1]===c){j+=2;continue}break}j++}
+      if(bs<0)bs=i;buf+=src.slice(i,j+1);i=j+1;continue}
+    if(c===';'){flushStmt(i+1);i++;continue}
+    if(bs<0&&!/\s/.test(c))bs=i;
+    buf+=c;i++;
+  }
+  pushSeg('code',segStart,n);flushStmt(n);
+  return {stmts,segs};
+}
+function topSplit(s){const out=[];let d=0,q=null,b='';for(const c of s){if(q){b+=c;if(c===q)q=null;continue}if(c==="'"||c==='"'||c==='`'){q=c;b+=c;continue}if(c==='(')d++;if(c===')')d--;if(c===','&&d===0){out.push(b);b='';continue}b+=c}if(b.trim())out.push(b);return out.map(x=>x.trim())}
+const unq=s=>s.replace(/`/g,'');
+function regFns(db){
+  db.create_function('CONCAT',(...a)=>a.some(x=>x===null)?null:a.map(x=>typeof x==='number'?fmtNum(x,null):x).join(''));
+  db.create_function('CONCAT_WS',(sep,...a)=>a.filter(x=>x!==null).join(sep));
+  db.create_function('UPPER',x=>x===null?null:String(x).toUpperCase());db.create_function('UCASE',x=>x===null?null:String(x).toUpperCase());
+  db.create_function('LOWER',x=>x===null?null:String(x).toLowerCase());db.create_function('LCASE',x=>x===null?null:String(x).toLowerCase());
+  db.create_function('CEIL',x=>x===null?null:Math.ceil(x));db.create_function('CEILING',x=>x===null?null:Math.ceil(x));
+  db.create_function('FLOOR',x=>x===null?null:Math.floor(x));
+  db.create_function('TRUNCATE',(x,d)=>x===null?null:Math.trunc(x*10**d)/10**d);
+  db.create_function('CHAR_LENGTH',s=>s===null?null:Array.from(String(s)).length);db.create_function('CHARACTER_LENGTH',s=>s===null?null:Array.from(String(s)).length);
+  db.create_function('LENGTH',s=>s===null?null:new TextEncoder().encode(String(s)).length);
+  db.create_function('MOD',(a,b)=>a===null||b===null||b===0?null:a%b);
+  db.create_function('POW',(a,b)=>a**b);db.create_function('POWER',(a,b)=>a**b);db.create_function('SQRT',a=>a<0?null:Math.sqrt(a));
+  db.create_function('NOW',()=>new Date().toISOString().slice(0,19).replace('T',' '));db.create_function('CURDATE',()=>new Date().toISOString().slice(0,10));
+  const fold=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const likeRe=p=>new RegExp('^'+fold(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'[\\s\\S]*').replace(/_/g,'[\\s\\S]')+'$');
+  db.create_function('like',(p,v)=>p===null||v===null?null:(likeRe(p).test(fold(v))?1:0));
+  db.create_function('LEFT',(s,n)=>s===null?null:Array.from(String(s)).slice(0,n).join(''));db.create_function('RIGHT',(s,n)=>s===null?null:Array.from(String(s)).slice(-n).join(''));
+}
+function fmtNum(v,scale){if(typeof v!=='number')return v;if(scale===null||scale===undefined){return Number.isInteger(v)?String(v):String(+v.toPrecision(15))}return v.toFixed(scale)}
+
+class MyDB{
+  constructor(){this.reset()}
+  reset(){try{this.db&&this.db.close()}catch(e){}this.db=new SQL.Database();this.db.exec('PRAGMA foreign_keys = ON;');regFns(this.db);this.reg={};this.schema='tienda';this.dbs=['tienda']}
+  tables(){return Object.keys(this.reg)}
+  scaleMap(tables){const m={};tables.forEach(t=>{const r=this.reg[t];if(r)r.cols.forEach(c=>{const x=/^decimal\((\d+),(\d+)\)/.exec(c.type);m[c.name.toLowerCase()]=x?+x[2]:(/^(int|bigint|smallint|tinyint)/.test(c.type)?'int':null)})});return m}
+  /* ---- una sentencia ---- */
+  exec1(st,opt){
+    const s=st.trim(),S=s.replace(/\s+/g,' ');let m;
+    if(/\*\//.test(s.replace(/'[^']*'/g,''))){const near=s.slice(s.indexOf('*/')).split('\n')[0].slice(0,60);return this.err(1064,`You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${near}' at line 1`)}
+    if((m=/^CREATE (DATABASE|SCHEMA)( IF NOT EXISTS)? `?(\w+)`?$/i.exec(S))){const nm=m[3].toLowerCase();if(this.dbs.includes(nm)){return m[2]?{ok:true,warn:true,msg:`1 row(s) affected, 1 warning(s): 1007 Can't create database '${nm}'; database exists`}:this.err(1007,`Can't create database '${nm}'; database exists`)}this.dbs.push(nm);return {ok:true,msg:'1 row(s) affected'}}
+    if((m=/^USE `?(\w+)`?$/i.exec(S))){const nm=m[1].toLowerCase();if(!this.dbs.includes(nm))return this.err(1049,`Unknown database '${nm}'`);this.schema=nm;return {ok:true,msg:'0 row(s) affected'}}
+    if(/^SHOW DATABASES$/i.test(S))return {ok:true,res:{columns:['Database'],values:['information_schema','mysql','performance_schema','sys',...this.dbs].map(x=>[x])},msg:`${4+this.dbs.length} row(s) returned`};
+    if(/^SHOW (FULL )?TABLES$/i.test(S)){const v=this.tables().sort().map(t=>[t]);return {ok:true,res:{columns:['Tables_in_'+this.schema],values:v},msg:`${v.length} row(s) returned`}}
+    if((m=/^(?:DESCRIBE|DESC|SHOW COLUMNS FROM) `?(\w+)`?$/i.exec(S))){const t=this.reg[m[1].toLowerCase()];if(!t)return this.err(1146,`Table '${this.schema}.${m[1]}' doesn't exist`);
+      const v=t.cols.map(c=>[c.name,c.type,c.nul,c.key,c.def,c.extra]);return {ok:true,res:{columns:['Field','Type','Null','Key','Default','Extra'],values:v},msg:`${v.length} row(s) returned`}}
+    if(/^CREATE TABLE/i.test(S))return this.create(s);
+    if((m=/^DROP TABLE( IF EXISTS)? (.+)$/i.exec(S)))return this.drop(m[2],!!m[1]);
+    if((m=/^ALTER TABLE `?(\w+)`? (.+)$/is.exec(s)))return this.alter(m[1].toLowerCase(),m[2].trim());
+    if(/^UPDATE /i.test(S))return this.update(s,opt);
+    if(/^DELETE /i.test(S)){const mm=/^DELETE FROM `?(\w+)`?(?:\s+WHERE\s+([\s\S]+))?$/i.exec(s);if(mm&&opt.safe&&!this.usesKey(mm[1],mm[2],s))return this.safeErr();}
+    if(/^(TRUNCATE)/i.test(S)){const t=/TRUNCATE (?:TABLE )?`?(\w+)`?/i.exec(S);if(t){try{this.db.exec(`DELETE FROM ${t[1]}`);try{this.db.exec(`DELETE FROM sqlite_sequence WHERE name='${t[1]}'`)}catch(e){}return {ok:true,msg:'0 row(s) affected'}}catch(e){return this.map(e,s)}}}
+    return this.raw(s);
+  }
+  err(code,msg){return {ok:false,code,msg:`Error Code: ${code}. ${msg}`}}
+  safeErr(){return this.err(1175,'You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column. To disable safe mode, toggle the option in Preferences -> SQL Editor and reconnect.')}
+  usesKey(t,where,full){const r=this.reg[t.toLowerCase()];if(/\bLIMIT\s+\d+\s*$/i.test(full))return true;if(!where||!r)return !!(where&&!r);const keys=r.cols.filter(c=>c.key==='PRI'||c.key==='UNI'||c.key==='MUL').map(c=>c.name);return keys.some(k=>new RegExp('\\b'+k+'\\b','i').test(where))}
+  map(e,st){
+    const m0=e.message;let m;const S=st.replace(/\s+/g,' ');
+    if((m=/no such table: (?:main\.)?(\w+)/i.exec(m0)))return this.err(1146,`Table '${this.schema}.${m[1]}' doesn't exist`);
+    if((m=/no such column: ([\w.]+)/i.exec(m0))){const where=/^SELECT/i.test(S)&&new RegExp('WHERE[\\s\\S]*\\b'+m[1].split('.').pop()+'\\b','i').test(S)?'where clause':'field list';return this.err(1054,`Unknown column '${m[1]}' in '${where}'`)}
+    if((m=/NOT NULL constraint failed: \w+\.(\w+)/i.exec(m0))){const cl=/^INSERT INTO `?\w+`?\s*\(([^)]*)\)/i.exec(st);if(cl&&!new RegExp('\\b'+m[1]+'\\b','i').test(cl[1]))return this.err(1364,`Field '${m[1]}' doesn't have a default value`);return this.err(1048,`Column '${m[1]}' cannot be null`)}
+    if((m=/UNIQUE constraint failed: (\w+)\.(\w+)/i.exec(m0))){const r=this.reg[m[1]];const pk=r&&r.cols.find(c=>c.name===m[2]&&c.key==='PRI');return this.err(1062,`Duplicate entry for key '${m[1]}.${pk?'PRIMARY':m[2]}'`)}
+    if(/FOREIGN KEY constraint failed/i.test(m0)){if(/^(DELETE|UPDATE)/i.test(S)&&!this.isChildUpdate(S))return this.err(1451,'Cannot delete or update a parent row: a foreign key constraint fails');return this.err(1452,'Cannot add or update a child row: a foreign key constraint fails')}
+    if((m=/no such function: (\w+)/i.exec(m0)))return this.err(1305,`FUNCTION ${this.schema}.${m[1]} does not exist`);
+    if(/has \d+ columns but \d+ values|\d+ values for \d+ columns|all VALUES must have the same number/i.test(m0))return this.err(1136,"Column count doesn't match value count at row 1");
+    if(/misuse of aggregate/i.test(m0))return this.err(1111,'Invalid use of group function');
+    if(/ambiguous column name: (\S+)/i.test(m0)){m=/ambiguous column name: (\S+)/i.exec(m0);return this.err(1052,`Column '${m[1]}' in field list is ambiguous`)}
+    if((m=/near "([^"]*)": syntax error/i.exec(m0))){const i=st.indexOf(m[1]);const near=i>=0?st.slice(i).replace(/\s+/g,' ').slice(0,60):m[1];return this.err(1064,`You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${near}' at line 1`)}
+    if(/incomplete input/i.test(m0))return this.err(1064,"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '' at line 1");
+    return {ok:false,msg:'Error: '+m0};
+  }
+  isChildUpdate(S){const t=/^UPDATE `?(\w+)`?/i.exec(S);if(!t)return false;const r=this.reg[t[1].toLowerCase()];return !!(r&&r.fks.length)}
+  rewrite(s){
+    let o='',q=null;for(let i=0;i<s.length;i++){const c=s[i];if(q){o+=c;if(c===q)q=null;continue}if(c==="'"||c==='"'){q=c;o+=c;continue}o+=c==='/'?' * 1.0 / ':c}
+    if(/CONCAT\s*\(/i.test(o)){const sm=this.scaleMap([...o.matchAll(/\b(?:FROM|JOIN)\s+`?(\w+)`?/gi)].map(m=>m[1].toLowerCase()));
+      o=o.replace(/CONCAT\s*\(([^()]*)\)/gi,(all,args)=>'CONCAT('+topSplit(args).map(a=>{const m=/^(?:\w+\.)?`?(\w+)`?$/.exec(a.trim());return m&&typeof sm[m[1].toLowerCase()]==='number'?`printf('%.${sm[m[1].toLowerCase()]}f', ${a.trim()})`:a}).join(', ')+')')}
+    return o;
+  }
+  raw(s0){
+    const s=/^\s*(SELECT|WITH)/i.test(s0)?this.rewrite(s0):s0;
+    const t0=performance.now();
+    try{const before=this.db.getRowsModified();const res=this.db.exec(s);const last=res[res.length-1];const ms=performance.now()-t0;
+      if(/^\s*(SELECT|WITH|EXPLAIN|PRAGMA)/i.test(s)){const r=last||{columns:this.colsOf(s),values:[]};r.columns=r.columns.map(c=>c.replace(/printf\('%\.\d+f', ([^)]+)\)/g,'$1').replace(/ \* 1\.0 \/ /g,' / '));this.format(s0,r);return {ok:true,res:r,msg:`${r.values.length} row(s) returned`,ms}}
+      const ch=this.db.getRowsModified();
+      if(/^\s*INSERT/i.test(s))return {ok:true,msg:ch===1?'1 row(s) affected':`${ch} row(s) affected Records: ${ch}  Duplicates: 0  Warnings: 0`,ms};
+      return {ok:true,msg:`${ch} row(s) affected`,ms};
+    }catch(e){return this.map(e,s0)}
+  }
+  colsOf(s){try{const st=this.db.prepare(s);const c=st.getColumnNames();st.free();return c}catch(e){return []}}
+  /* decimales al estilo MySQL */
+  format(sql,r){
+    const fromT=[...sql.matchAll(/\b(?:FROM|JOIN)\s+`?(\w+)`?/gi)].map(m=>m[1].toLowerCase());
+    const sm=this.scaleMap(fromT);
+    const selM=/^\s*SELECT\s+(?:DISTINCT\s+)?([\s\S]+?)\s+FROM\s/i.exec(sql);
+    let items=selM?topSplit(selM[1]):(/^\s*SELECT\s+([\s\S]+)$/i.exec(sql)?topSplit(/^\s*SELECT\s+(?:DISTINCT\s+)?([\s\S]+?)\s*;?\s*$/i.exec(sql)[1]):[]);
+    const scales=[];
+    const sc=e=>{e=e.trim();let m;
+      if((m=/^ROUND\s*\(([\s\S]*),\s*(\d+)\s*\)$/i.exec(e)))return +m[2];
+      if(/^(ROUND|CEIL|CEILING|FLOOR|COUNT|CHAR_LENGTH|LENGTH)\s*\(/i.test(e))return 'int';
+      if((m=/^AVG\s*\(([\s\S]*)\)$/i.exec(e))){const x=sc(m[1]);return (typeof x==='number'?x:0)+4}
+      if((m=/^(SUM|MIN|MAX)\s*\(([\s\S]*)\)$/i.exec(e)))return sc(m[2]);
+      if((m=/^(?:`?\w+`?\.)?`?(\w+)`?$/.exec(e)))return sm[m[1].toLowerCase()]===undefined?null:sm[m[1].toLowerCase()];
+      let best=null;for(const k in sm){if(typeof sm[k]==='number'&&new RegExp('\\b'+k+'\\b','i').test(e))best=Math.max(best??0,sm[k])}if(/\//.test(e))return (best??0)+4;return best};
+    items.forEach(it=>{const exp=it.replace(/\s+AS\s+[`"']?[^`"']+[`"']?\s*$/i,'');
+      if(/^(?:`?\w+`?\.)?\*$/.test(it.trim())){const tn=/^(\w+)\.\*$/.exec(it.trim());const ts=tn?[tn[1]]:fromT;ts.forEach(t=>{const reg=this.reg[t]||Object.values(this.reg).find(()=>false);if(reg)reg.cols.forEach(c=>scales.push(sm[c.name.toLowerCase()]??null));});}
+      else scales.push(sc(exp))});
+    if(scales.length!==r.columns.length){r.columns.forEach((c,i)=>{scales[i]=sm[c.toLowerCase()]??null})}
+    r.values=r.values.map(row=>row.map((v,i)=>typeof v==='number'?(scales[i]==='int'?String(Math.round(v)):fmtNum(v,typeof scales[i]==='number'?scales[i]:null)):v));
+  }
+  /* ---- DDL ---- */
+  create(s){
+    const m=/^CREATE\s+TABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?\s*\(([\s\S]*)\)\s*([\s\S]*)$/i.exec(s);
+    if(!m)return this.err(1064,"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '"+s.slice(0,40)+"' at line 1");
+    const name=m[2].toLowerCase();
+    if(this.reg[name])return m[1]?{ok:true,warn:true,msg:`0 row(s) affected, 1 warning(s): 1050 Table '${name}' already exists`}:this.err(1050,`Table '${name}' already exists`);
+    const defs=topSplit(m[3]);const cols=[],fks=[],out=[];let tpk=null;
+    defs.forEach(d=>{const x=/^PRIMARY\s+KEY\s*\(\s*`?(\w+)`?\s*\)$/i.exec(d);if(x)tpk=x[1].toLowerCase()});
+    for(const d of defs){
+      if(/^(CONSTRAINT|FOREIGN\s+KEY)/i.test(d)){const f=/FOREIGN\s+KEY\s*\(\s*`?(\w+)`?\s*\)\s*REFERENCES\s+`?(\w+)`?\s*\(\s*`?(\w+)`?\s*\)/i.exec(d);
+        if(!f)return this.err(1064,"You have an error in your SQL syntax near '"+d.slice(0,40)+"'");
+        if(!this.reg[f[2].toLowerCase()])return this.err(1824,`Failed to open the referenced table '${f[2]}'`);
+        fks.push({col:f[1].toLowerCase(),ref:f[2].toLowerCase(),refcol:f[3],name:`${name}_ibfk_${fks.length+1}`});out.push(d.replace(/^CONSTRAINT\s+`?\w+`?\s+/i,''));continue}
+      if(/^PRIMARY\s+KEY/i.test(d)){const c=/\(\s*`?(\w+)`?/.exec(d)[1].toLowerCase();const cc=cols.find(x=>x.name.toLowerCase()===c);if(cc&&cc.extra)continue;out.push(d);continue}
+      if(/^(UNIQUE|KEY|INDEX|CHECK)/i.test(d)){out.push(d.replace(/^(KEY|INDEX)\s+.*$/i,'')||'');continue}
+      const c=/^`?(\w+)`?\s+(\w+(?:\s*\([^)]*\))?)\s*([\s\S]*)$/.exec(d);
+      if(!c)return this.err(1064,"You have an error in your SQL syntax near '"+d.slice(0,40)+"'");
+      const cn=c[1],ty=c[2].replace(/\s+/g,'').toLowerCase(),rest=c[3];
+      const ai=/AUTO_INCREMENT/i.test(rest),pk=/PRIMARY\s+KEY/i.test(rest)||tpk===cn.toLowerCase();
+      const inl=/\bREFERENCES\b/i.test(rest);
+      const dm=/DEFAULT\s+('([^']*)'|[\w.-]+)/i.exec(rest);
+      const myType=ty.replace(/^integer$/,'int');
+      cols.push({name:cn,type:myType,nul:pk||/NOT\s+NULL/i.test(rest)?'NO':'YES',key:pk?'PRI':(/UNIQUE/i.test(rest)?'UNI':''),def:dm?(dm[2]??dm[1]):null,extra:ai?'auto_increment':'',inline:inl});
+      let r2=rest.replace(/\bREFERENCES\s+`?\w+`?\s*(\([^)]*\))?(\s+ON\s+(DELETE|UPDATE)\s+(CASCADE|SET\s+NULL|RESTRICT|NO\s+ACTION))*/ig,'').replace(/\bUNSIGNED\b/ig,'').replace(/\bCOMMENT\s+'[^']*'/ig,'');
+      if(ai&&pk)out.push(`${cn} INTEGER PRIMARY KEY AUTOINCREMENT`);
+      else out.push(`${cn} ${ty} ${r2.replace(/\bAUTO_INCREMENT\b/ig,'')}`);
+    }
+    fks.forEach(f=>{const c=cols.find(x=>x.name.toLowerCase()===f.col);if(c&&!c.key)c.key='MUL'});
+    try{this.db.exec(`CREATE TABLE ${name} (${out.filter(x=>x.trim()).join(', ')})`)}catch(e){return this.map(e,s)}
+    this.reg[name]={cols,fks};
+    return {ok:true,msg:'0 row(s) affected'};
+  }
+  drop(list,ifx){
+    const names=list.split(',').map(x=>unq(x.trim()).toLowerCase());
+    for(const n of names){
+      if(!this.reg[n]){if(ifx)continue;return this.err(1051,`Unknown table '${this.schema}.${n}'`)}
+      for(const t in this.reg){if(t===n||names.includes(t))continue;const f=this.reg[t].fks.find(f=>f.ref===n);if(f)return this.err(3730,`Cannot drop table '${n}' referenced by a foreign key constraint '${f.name}' on table '${t}'.`)}
+    }
+    this.db.exec('PRAGMA foreign_keys = OFF;');
+    let warn=0;for(const n of names){if(!this.reg[n]){warn++;continue}this.db.exec(`DROP TABLE ${n}`);delete this.reg[n]}
+    this.db.exec('PRAGMA foreign_keys = ON;');
+    return warn?{ok:true,warn:true,msg:`0 row(s) affected, ${warn} warning(s): 1051 Unknown table '${this.schema}.${names.find(n=>!this.reg[n])}'`}:{ok:true,msg:'0 row(s) affected'};
+  }
+  alter(t,rest){
+    const r=this.reg[t];if(!r)return this.err(1146,`Table '${this.schema}.${t}' doesn't exist`);let m;
+    const cnt=()=>{try{return this.db.exec(`SELECT COUNT(*) FROM ${t}`)[0].values[0][0]}catch(e){return 0}};
+    if((m=/^MODIFY\s+(?:COLUMN\s+)?`?(\w+)`?\s+(\w+(?:\s*\([^)]*\))?)\s*([\s\S]*)$/i.exec(rest))){
+      const c=r.cols.find(x=>x.name.toLowerCase()===m[1].toLowerCase());if(!c)return this.err(1054,`Unknown column '${m[1]}' in '${t}'`);
+      c.type=m[2].replace(/\s+/g,'').toLowerCase().replace(/^integer$/,'int');c.nul=/NOT\s+NULL/i.test(m[3])||c.key==='PRI'?'NO':'YES';
+      const dm=/DEFAULT\s+('([^']*)'|[\w.-]+)/i.exec(m[3]);c.def=dm?(dm[2]??dm[1]):null;if(!/AUTO_INCREMENT/i.test(m[3])&&c.key!=='PRI')c.extra='';
+      const x=/^decimal\((\d+),(\d+)\)$/.exec(c.type);if(x){try{this.db.exec(`UPDATE ${t} SET ${c.name} = ROUND(${c.name}, ${x[2]})`)}catch(e){}}
+      const n=cnt();return {ok:true,msg:`${n} row(s) affected Records: ${n}  Duplicates: 0  Warnings: 0`}}
+    if((m=/^RENAME\s+COLUMN\s+`?(\w+)`?\s+TO\s+`?(\w+)`?$/i.exec(rest))){
+      const c=r.cols.find(x=>x.name.toLowerCase()===m[1].toLowerCase());if(!c)return this.err(1054,`Unknown column '${m[1]}' in '${t}'`);
+      try{this.db.exec(`ALTER TABLE ${t} RENAME COLUMN ${c.name} TO ${m[2]}`)}catch(e){return this.map(e,rest)}
+      r.fks.forEach(f=>{if(f.col===c.name.toLowerCase())f.col=m[2].toLowerCase()});c.name=m[2];
+      return {ok:true,msg:'0 row(s) affected Records: 0  Duplicates: 0  Warnings: 0'}}
+    if((m=/^RENAME\s+(?:TO\s+)?`?(\w+)`?$/i.exec(rest))){const nn=m[1].toLowerCase();try{this.db.exec(`ALTER TABLE ${t} RENAME TO ${nn}`)}catch(e){return this.map(e,rest)}this.reg[nn]=r;delete this.reg[t];return {ok:true,msg:'0 row(s) affected'}}
+    if((m=/^ADD\s+(?:COLUMN\s+)?`?(\w+)`?\s+(\w+(?:\s*\([^)]*\))?)\s*([\s\S]*)$/i.exec(rest))&&!/^ADD\s+(CONSTRAINT|FOREIGN|PRIMARY|INDEX|KEY|UNIQUE)/i.test(rest)){
+      const ty=m[2].replace(/\s+/g,'').toLowerCase();let r2=m[3].replace(/\b(FIRST|AFTER\s+`?\w+`?)\s*$/i,'');
+      try{this.db.exec(`ALTER TABLE ${t} ADD COLUMN ${m[1]} ${ty} ${r2.replace(/NOT\s+NULL(?![\s\S]*DEFAULT)/i,'')}`)}catch(e){return this.map(e,rest)}
+      const dm=/DEFAULT\s+('([^']*)'|[\w.-]+)/i.exec(r2);r.cols.push({name:m[1],type:ty,nul:/NOT\s+NULL/i.test(r2)?'NO':'YES',key:'',def:dm?(dm[2]??dm[1]):null,extra:''});
+      const n=cnt();return {ok:true,msg:`0 row(s) affected Records: 0  Duplicates: 0  Warnings: 0`}}
+    if((m=/^DROP\s+(?:COLUMN\s+)?`?(\w+)`?$/i.exec(rest))){const c=r.cols.find(x=>x.name.toLowerCase()===m[1].toLowerCase());if(!c)return this.err(1091,`Can't DROP '${m[1]}'; check that column/key exists`);
+      try{this.db.exec(`ALTER TABLE ${t} DROP COLUMN ${c.name}`)}catch(e){return {ok:false,msg:'El simulador no puede borrar esa columna (tiene una clave). En MySQL real sí es posible.'}}r.cols=r.cols.filter(x=>x!==c);return {ok:true,msg:'0 row(s) affected Records: 0  Duplicates: 0  Warnings: 0'}}
+    return {ok:false,msg:'El simulador admite ALTER TABLE con MODIFY, RENAME COLUMN, RENAME TO, ADD y DROP COLUMN. Para agregar una clave foránea, defínala en el CREATE TABLE.'};
+  }
+  update(s,opt){
+    const m=/^UPDATE\s+`?(\w+)`?\s+SET\s+([\s\S]+?)(?:\s+WHERE\s+([\s\S]+?))?\s*$/i.exec(s);
+    if(!m)return this.raw(s);
+    const t=m[1].toLowerCase();if(!this.reg[t])return this.err(1146,`Table '${this.schema}.${m[1]}' doesn't exist`);
+    if(opt.safe&&!this.usesKey(t,m[3],s))return this.safeErr();
+    let before;try{before=this.db.exec(`SELECT rowid AS __r, * FROM ${t}${m[3]?' WHERE '+m[3]:''}`)[0]}catch(e){return this.map(e,s)}
+    const res=this.raw(s);if(!res.ok)return res;
+    const ids=before?before.values.map(v=>v[0]):[];let changed=0;
+    if(ids.length){const after=this.db.exec(`SELECT rowid AS __r, * FROM ${t} WHERE rowid IN (${ids.join(',')})`)[0];const bm=new Map(before.values.map(v=>[v[0],JSON.stringify(v)]));(after?after.values:[]).forEach(v=>{if(bm.get(v[0])!==JSON.stringify(v))changed++})}
+    return {ok:true,msg:`${changed} row(s) affected Rows matched: ${ids.length}  Changed: ${changed}  Warnings: 0`,ms:res.ms};
+  }
+  /* ---- script completo ---- */
+  run(src,opt={}){
+    opt={safe:true,stop:true,...opt};
+    const {stmts}=scanScript(src);const log=[];
+    for(const st of stmts){
+      const t0=performance.now();let r;
+      try{r=this.exec1(st.text,opt)}catch(e){r={ok:false,msg:'Error: '+e.message}}
+      const action=st.text.replace(/\s+/g,' ')+(/^SELECT/i.test(st.text)&&!/\bLIMIT\b/i.test(st.text)&&/\bFROM\b/i.test(st.text)?' LIMIT 0, 1000':'');
+      log.push({...r,action,ms:r.ms??(performance.now()-t0),stmt:st});
+      if(!r.ok&&opt.stop)break;
+    }
+    return log;
+  }
+}
+
+/* ===== script del ejemplo, en orden ===== */
+const STEPS=[
+`CREATE TABLE IF NOT EXISTS categorias (
+    id_categorias INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(255)
+) ENGINE = INNODB;`,
+`CREATE TABLE IF NOT EXISTS productos(
+    id_productos INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    precio DECIMAL(12,2) NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    id_categorias INT REFERENCES categorias (id_categorias)
+) ENGINE = INNODB;`,
+`INSERT INTO categorias (nombre, descripcion) VALUES
+    ('Tecnología', 'Dispositivos electrónicos'),
+    ('Electrodomésticos', 'Equipos para el hogar'),
+    ('Ropa', 'Prendas de vestir'),
+    ('Deportes', 'Artículos deportivos'),
+    ('Alimentos', 'Productos alimenticios');`,
+`ALTER TABLE productos MODIFY COLUMN precio DECIMAL(15,3);`,
+`ALTER TABLE productos RENAME COLUMN precio TO valor;`,
+`INSERT INTO productos (nombre, valor, stock, id_categorias)
+VALUES
+    ('Computador portátil', 2500000, 10, 1),
+    ('Mouse inalámbrico', 85000, 30, 2),
+    ('Teclado mecánico', 180000, 15, 1),
+    ('Monitor 24 pulgadas', 750000, 8, 3),
+    ('Memoria USB 64GB', 35000, 50, 1),
+    ('Disco SSD 1TB', 350000, 20, 4),
+    ('Impresora', 650000, 0, 1),
+    ('Audífonos Bluetooth', 150000, 25, 1);`,
+`UPDATE productos
+SET nombre = 'impresora laser'
+WHERE id_productos = 1;`,
+`SELECT count(*) AS total_productos FROM productos;
+SELECT sum(valor) AS total_valor_productos FROM productos;
+SELECT * FROM productos;`,
+`UPDATE productos
+SET stock = 10
+WHERE id_productos = 1;
+
+UPDATE productos
+SET stock = 15
+WHERE id_productos = 2;
+
+UPDATE productos
+SET stock = 18
+WHERE id_productos = 3;
+
+SELECT sum(valor * stock) AS total_inventario
+FROM productos;`];
+const FULL=[0,1,2,3,4,5,6,8].map(i=>STEPS[i].replace(/\n*SELECT sum\(valor \* stock\)[\s\S]*$/,'')).join('\n');
+function stageDB(db,k){db.reset();for(let i=0;i<k;i++){if(i===7)continue;db.run(STEPS[i],{safe:false,stop:false})}}
+
+/* el script del profesor, tal cual */
+const USER_SCRIPT=`/*
+ DROP TABLE categorias;
+ DROP TABLE productos;
+
+CREATE TABLE IF NOT EXISTS categorias (
+    id_categorias INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(255)
+) ENGINE = INNODB;
+
+ CREATE TABLE IF NOT EXISTS productos(
+ 	 id_productos INT AUTO_INCREMENT PRIMARY KEY,
+     nombre VARCHAR(100) NOT NULL,
+     precio DECIMAL(12,2) NOT NULL,
+     stock INT NOT NULL DEFAULT 0,
+     id_categorias INT REFERENCES categorias (id_categorias)
+ )ENGINE = INNODB;
+/*
+ INSERT INTO categorias (nombre,descripcion) VALUES
+    ('Tecnología', 'Dispositivos electrónicos'),
+    ('Electrodomésticos', 'Equipos para el hogar'),
+    ('Ropa', 'Prendas de vestir'),
+    ('Deportes', 'Artículos deportivos'),
+    ('Alimentos', 'Productos alimenticios');
+
+  */
+
+ALTER TABLE productos MODIFY COLUMN precio DECIMAL(15,3);
+
+ALTER TABLE productos RENAME COLUMN precio TO valor;
+
+INSERT INTO productos (nombre, valor, stock, id_categorias)
+VALUES
+
+    ('Computador portátil', 2500000, 10, 1),
+    ('Mouse inalámbrico', 85000, 30, 2),
+    ('Teclado mecánico', 180000, 15, 1),
+    ('Monitor 24 pulgadas', 750000, 8, 3),
+    ('Memoria USB 64GB', 35000, 50, 1),
+    ('Disco SSD 1TB', 350000, 20, 4),
+    ('Impresora', 650000, 0, 1),
+    ('Audífonos Bluetooth', 150000, 25, 1);
+
+UPDATE productos
+SET nombre = 'impresora laser'
+WHERE id_productos = 1;
+
+SELECT count(*) AS total_productos FROM productos;
+
+SELECT sum(valor) as total_valor_productos
+FROM productos;
+
+SELECT * FROM productos;
+
+
+*/
+
+
+UPDATE productos
+SET stock = 10
+WHERE id_productos = 1;
+
+UPDATE productos
+SET stock = 15
+WHERE id_productos = 2;
+
+UPDATE productos
+SET stock = 18
+WHERE id_productos = 3;
+
+SELECT sum(valor * stock) as total_inventario
+FROM productos;`;
+
+/* ===== bases de datos de la página ===== */
+let SDB,QDB,WDB,LDB,TDB;
+function resetQ(){stageDB(QDB,9)}
+
+/* ===== pintar resultados ===== */
+function grid(r,mark){
+  if(!r)return '';
+  return `<div class="tblwrap panel rgrid" style="padding:0"><table class="cmp"><thead><tr>${r.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.values.length?r.values.map((v,i)=>`<tr>${v.map((x,j)=>`<td class="${x===null?'nul':''}${mark&&mark(i,j)?' chg':''}">${x===null?'NULL':esc(x)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${Math.max(1,r.columns.length)}" class="nul">Sin filas</td></tr>`}</tbody></table></div>`;
+}
+const EXPL=[
+ [1064,'Error de sintaxis. Revise comas, paréntesis y comillas. Si el texto "near" empieza con */, hay un cierre de comentario suelto.'],
+ [1146,'La tabla no existe. Revise el nombre o ejecute primero el CREATE TABLE (y USE tienda).'],
+ [1054,'La columna no existe. Recuerde que precio se renombró a valor. Si era un texto, escríbalo entre comillas simples.'],
+ [1048,'Falta un dato obligatorio (NOT NULL).'],[1364,'No envió una columna obligatoria que no tiene valor por defecto.'],
+ [1062,'Ese valor de clave ya existe y no se puede repetir.'],
+ [1452,'La categoría no existe en la tabla padre. La clave foránea lo impide.'],[1451,'Hay productos que usan esa categoría. Bórrelos o cámbielos primero.'],
+ [1136,'El número de columnas no coincide con el número de valores.'],[1175,'Workbench está en modo seguro: el WHERE debe usar la clave primaria (id_productos).'],
+ [3730,'Primero borre la tabla hija (productos) y después la padre (categorias).'],[1050,'La tabla ya existe. Use IF NOT EXISTS o bórrela antes.'],
+ [1305,'Esa función no existe en MySQL (o en el simulador).'],[1111,'Las funciones de agregación no van en el WHERE: use HAVING.'],[1052,'La columna está en las dos tablas: escriba p.columna o c.columna.']];
+function outlog(log){
+  if(!log.length)return '<div class="outlog"><div class="lh">Output</div><div class="lr ok"><span class="ic">·</span><span class="n"></span><span class="a">(nada que ejecutar)</span><span class="m"></span><span class="d"></span></div></div>';
+  const now=new Date();const hh=d=>d.toTimeString().slice(0,8);
+  const rows=log.map((l,i)=>`<div class="lr ${l.ok?(l.warn?'warn':'ok'):'err'}"><span class="ic">${l.ok?(l.warn?'⚠':'✔'):'✖'}</span><span class="n">${i+1}</span><span class="a">${esc(l.action.length>140?l.action.slice(0,140)+'…':l.action)}</span><span class="m">${esc(l.msg)}</span><span class="d">${(l.ms/1000).toFixed(3)} sec</span></div>`).join('');
+  const bad=log.find(l=>!l.ok);const ex=bad&&bad.code&&EXPL.find(e=>e[0]===bad.code);
+  return `<div class="outlog"><div class="lh">Output · Action Output · ${hh(now)}</div>${rows}</div>${ex?`<div class="explain"><b>Qué significa:</b> ${esc(ex[1])}</div>`:''}`;
+}
+function results(log,box,mark){
+  const rs=log.filter(l=>l.res);let html='';
+  if(rs.length>1){html=`<div class="rtabs">${rs.map((r,i)=>`<button data-i="${i}" class="${i===rs.length-1?'on':''}">Result ${i+1}</button>`).join('')}</div><div class="rg">${grid(rs[rs.length-1].res,mark)}</div>`}
+  else if(rs.length)html=grid(rs[0].res,mark);
+  box.innerHTML=html+outlog(log);
+  box.querySelectorAll('.rtabs button').forEach(b=>b.onclick=()=>{box.querySelectorAll('.rtabs button').forEach(x=>x.classList.toggle('on',x===b));box.querySelector('.rg').innerHTML=grid(rs[+b.dataset.i].res)});
+}
+
+/* ===== ejemplos editables ===== */
+const EX={
+ hola:{cap:'Primera consulta',db:'Q',sql:`SELECT nombre, valor, stock
+FROM productos
+ORDER BY valor DESC
+LIMIT 3;`},
+ crearBD:{cap:'Crear y seleccionar la base de datos',db:'Q',sql:`CREATE DATABASE IF NOT EXISTS tienda;
+USE tienda;
+SHOW TABLES;`,note:'La base tienda ya existe en el simulador, por eso CREATE DATABASE devuelve una advertencia (⚠) y no un error.'},
+ s0:{cap:'Paso 1 · ejecútelo',db:'S',stage:0,sql:STEPS[0]+`\n\nDESCRIBE categorias;`},
+ s1:{cap:'Paso 2 · ejecútelo',db:'S',stage:1,sql:STEPS[1]+`\n\nDESCRIBE productos;`},
+ fkA:{cap:'Así está en el ejemplo (REFERENCES en línea)',db:'S',stage:2,sql:`DROP TABLE IF EXISTS productos;
+CREATE TABLE productos (
+  id_productos INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  id_categorias INT REFERENCES categorias (id_categorias)
+) ENGINE = INNODB;
+
+-- La categoría 99 no existe…
+INSERT INTO productos (nombre, id_categorias)
+VALUES ('Producto fantasma', 99);
+
+SELECT * FROM productos;`},
+ fkB:{cap:'Forma correcta (FOREIGN KEY aparte)',db:'S2',stage:2,sql:`DROP TABLE IF EXISTS productos;
+CREATE TABLE productos (
+  id_productos INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  id_categorias INT,
+  CONSTRAINT fk_prod_cat
+    FOREIGN KEY (id_categorias)
+    REFERENCES categorias (id_categorias)
+) ENGINE = INNODB;
+
+INSERT INTO productos (nombre, id_categorias)
+VALUES ('Producto fantasma', 99);`},
+ s2:{cap:'Paso 3 · ejecútelo',db:'S',stage:2,sql:STEPS[2]+`\n\nSELECT * FROM categorias;`},
+ s3:{cap:'Pasos 4 y 5 · compare la estructura antes y después',db:'S',stage:3,ba:'DESCRIBE productos;',sql:STEPS[3]+'\n'+STEPS[4]},
+ s5:{cap:'Paso 6 · ejecútelo',db:'S',stage:5,sql:STEPS[5]+`\n\nSELECT * FROM productos;`},
+ s6:{cap:'Paso 7 · cambiar el nombre',db:'S',stage:6,ba:'SELECT id_productos, nombre FROM productos WHERE id_productos IN (1, 7);',sql:STEPS[6]},
+ s8:{cap:'Paso 8 · actualizar el stock',db:'S',stage:8,ba:'SELECT id_productos, nombre, stock FROM productos WHERE id_productos <= 3;',sql:STEPS[8].replace(/\n*SELECT sum[\s\S]*$/,'')+`\n\nSELECT sum(valor * stock) AS total_inventario\nFROM productos;`}
+};
+function dbOf(cfg){return cfg.db==='S'?SDB:cfg.db==='S2'?TDB:QDB}
+function mkEx(el,cfg){
+  el._cfg=cfg;const rows=Math.min(16,cfg.sql.split('\n').length+1);
+  el.innerHTML=`<div class="cap" style="margin:0">${esc(cfg.cap||'Pruébelo')}</div><textarea class="gen" rows="${rows}" spellcheck="false" aria-label="Código SQL editable">${esc(cfg.sql)}</textarea><div class="chips"><button class="btn primary sm" data-a="run">⚡ Ejecutar</button><button class="btn sm" data-a="code">↺ Código</button>${cfg.db==='Q'?'<button class="btn sm" data-a="data">↺ Datos de la tienda</button>':''}</div>${cfg.stage!==undefined?`<span class="prep">Cada vez que ejecuta, el simulador prepara la base con los pasos anteriores (${cfg.stage?'1 a '+cfg.stage:'base vacía'}).</span>`:''}${cfg.note?`<p class="note">${esc(cfg.note)}</p>`:''}<div class="exout"></div>`;
+  const ta=el.querySelector('textarea'),out=el.querySelector('.exout');
+  const go2=async()=>{
+    try{await ready}catch(e){out.innerHTML='<div class="explain">No se pudo cargar el motor. El simulador necesita conexión a internet.</div>';return}
+    const db=dbOf(cfg);if(cfg.stage!==undefined)stageDB(db,cfg.stage);
+    let before=null;if(cfg.ba){const b=db.run(cfg.ba,{safe:false});before=b[0]&&b[0].res}
+    const log=db.run(ta.value,{safe:true});
+    if(cfg.ba&&before){const a=db.run(cfg.ba,{safe:false});const after=a[0]&&a[0].res;
+      const mark=(i,j)=>{if(!after)return false;const b=before.values.find(v=>v[0]===after.values[i][0]);return !b||b[j]!==after.values[i][j]};
+      const lastR=log.filter(l=>l.res).pop();
+      out.innerHTML=`<div class="ba"><div><div class="cap">Antes</div>${grid(before)}</div><div><div class="cap" style="color:var(--ok)">Después · cambios resaltados</div>${grid(after,mark)}</div></div>`+(lastR?`<div class="cap">Resultado de la última consulta</div>${grid(lastR.res)}`:'')+outlog(log);
+    }else results(log,out);
+    if(db===QDB||db===WDB)nav();
+  };
+  el.querySelector('[data-a=run]').onclick=go2;
+  el.querySelector('[data-a=code]').onclick=()=>{ta.value=cfg.sql;out.innerHTML=''};
+  const d=el.querySelector('[data-a=data]');if(d)d.onclick=async()=>{await ready;resetQ();out.innerHTML='<div class="okmsg">Se restauró la tienda: 5 categorías y 8 productos.</div>'};
+  ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();go2()}};
+  el._run=go2;
+}
+$$('.ex[data-ex]').forEach(el=>{if(EX[el.dataset.ex])mkEx(el,EX[el.dataset.ex])});
+function tabSet(sel,list,exSel,txtSel){
+  $(sel).innerHTML=list.map((t,i)=>`<button class="btn sm" data-i="${i}">${t[0]}</button>`).join('');
+  const pick=(i,run)=>{$$(sel+' .btn').forEach((b,k)=>b.classList.toggle('on',k===i));mkEx($(exSel),{cap:list[i][0],db:'Q',sql:list[i][1]});if(txtSel)$(txtSel).innerHTML=list[i][2]||'';if(run)$(exSel)._run()};
+  $$(sel+' .btn').forEach(b=>b.onclick=()=>pick(+b.dataset.i,true));pick(0,false);$(exSel).dataset.auto='';
+}
+
+/* ===== contenidos por tema ===== */
+const AG=[['COUNT',`SELECT COUNT(*) AS total_productos
+FROM productos;`,'<b>COUNT(*)</b> cuenta filas: hay 8 productos. <code>COUNT(columna)</code> cuenta solo los valores que no son NULL.'],
+ ['SUM stock',`SELECT SUM(stock) AS total_unidades
+FROM productos;`,'<b>SUM</b> suma una columna numérica: el total de unidades en bodega.'],
+ ['SUM inventario',`SELECT SUM(valor * stock) AS total_inventario
+FROM productos;`,'Primero multiplica <code>valor × stock</code> en cada fila y después suma: el dinero que vale todo el inventario. Los 3 decimales vienen de DECIMAL(15,3).'],
+ ['AVG',`SELECT AVG(valor) AS promedio_valor
+FROM productos;`,'<b>AVG</b> calcula el promedio. MySQL le agrega 4 decimales a los del tipo original: 3 + 4 = 7.'],
+ ['MAX',`SELECT MAX(valor) AS valor_maximo
+FROM productos;`,'<b>MAX</b> devuelve el valor más alto. Para saber <i>cuál</i> producto es, use <code>ORDER BY valor DESC LIMIT 1</code>.'],
+ ['MIN',`SELECT MIN(valor) AS valor_minimo
+FROM productos;`,'<b>MIN</b> devuelve el valor más bajo: la Memoria USB.'],
+ ['Todo junto',`SELECT COUNT(*)            AS productos,
+       SUM(stock)          AS unidades,
+       SUM(valor * stock)  AS inventario,
+       ROUND(AVG(valor))   AS promedio,
+       MAX(valor)          AS maximo,
+       MIN(valor)          AS minimo
+FROM productos;`,'Se pueden pedir varias funciones en una sola consulta, cada una con su alias.']];
+const MA=[['ROUND',`SELECT nombre, valor, ROUND(valor, 2) AS valor_redondeado
+FROM productos;`,'<b>ROUND(x, 2)</b> deja 2 decimales y redondea el último (5 o más sube). <code>ROUND(x)</code> sin el segundo número quita todos los decimales.'],
+ ['CEIL',`SELECT nombre, valor / 3 AS tercio, CEIL(valor / 3) AS hacia_arriba
+FROM productos;`,'<b>CEIL</b> sube al entero siguiente si hay cualquier decimal. Útil para cuotas: si el tercio da 28333.333, se cobran 28334. Como los valores del ejemplo son enteros, aquí se divide entre 3 para ver el efecto.'],
+ ['FLOOR',`SELECT nombre, valor / 3 AS tercio, FLOOR(valor / 3) AS hacia_abajo
+FROM productos;`,'<b>FLOOR</b> baja al entero anterior: corta los decimales. Útil para saber cuántas unidades completas alcanzan.'],
+ ['Del ejemplo',`SELECT ROUND(valor, 2) AS valor_redondeado FROM productos;
+SELECT CEIL(valor) AS valor_redondeado FROM productos;
+SELECT FLOOR(valor) AS valor_redondeado FROM productos;`,'Las tres consultas del ejemplo. Use las pestañas Result 1, 2 y 3. Con valores enteros dan lo mismo: el laboratorio de la derecha muestra la diferencia.']];
+const TX=[['UPPER',`SELECT UPPER(nombre) AS nombre_mayuscula
+FROM productos;`,'<b>UPPER</b> convierte a mayúsculas, con tildes incluidas.'],
+ ['LOWER',`SELECT LOWER(nombre) AS nombre_minuscula
+FROM productos;`,'<b>LOWER</b> convierte a minúsculas. Sirve para comparar textos escritos de formas distintas.'],
+ ['CONCAT',`SELECT CONCAT(nombre, ' - $', valor) AS informacion
+FROM productos;`,'<b>CONCAT</b> une textos y números en uno solo. En MySQL el operador <code>||</code> no une textos (significa OR); se usa CONCAT.'],
+ ['CONCAT con FORMAT',`SELECT CONCAT(nombre, ' (', stock, ' unidades)') AS detalle
+FROM productos;`,'Puede unir todos los datos que quiera: cada valor es un argumento separado por comas. Si alguno es NULL, el resultado entero es NULL.'],
+ ['CHAR_LENGTH',`SELECT nombre, CHAR_LENGTH(nombre) AS caracteres
+FROM productos;`,'<b>CHAR_LENGTH</b> cuenta los caracteres, espacios incluidos.'],
+ ['CHAR_LENGTH vs LENGTH',`SELECT nombre,
+       CHAR_LENGTH(nombre) AS caracteres,
+       LENGTH(nombre)      AS bytes
+FROM productos;`,'Compare "Mouse inalámbrico": 17 caracteres pero 18 bytes, porque la á ocupa 2 bytes.']];
+const FI=[['WHERE',`SELECT * FROM productos
+WHERE valor > 100000;`,'Solo los productos que cuestan más de 100.000.'],
+ ['AND',`SELECT * FROM productos
+WHERE valor > 100000 AND stock > 10;`,'<b>AND</b>: se deben cumplir las dos. Más de 100.000 <i>y</i> más de 10 unidades.'],
+ ['OR',`SELECT * FROM productos
+WHERE valor > 500000 OR stock = 0;`,'<b>OR</b>: basta con una. Productos caros <i>o</i> agotados (la Impresora entra por las dos).'],
+ ['NOT',`SELECT * FROM productos
+WHERE NOT id_categorias = 1;`,'<b>NOT</b> invierte la condición: todos los que no son de la categoría 1. Equivale a <code>id_categorias &lt;&gt; 1</code>.'],
+ ['BETWEEN',`SELECT * FROM productos
+WHERE valor BETWEEN 50000 AND 500000;`,'<b>BETWEEN</b> incluye los extremos: equivale a <code>valor &gt;= 50000 AND valor &lt;= 500000</code>.'],
+ ['IN',`SELECT * FROM productos
+WHERE id_categorias IN (1, 2, 4);`,'<b>IN</b> compara con una lista. Equivale a varios OR: <code>id_categorias = 1 OR id_categorias = 2 OR …</code>'],
+ ['Paréntesis',`SELECT nombre, valor, stock FROM productos
+WHERE (valor > 500000 OR stock = 0)
+  AND id_categorias = 1;`,'AND se evalúa antes que OR. Con paréntesis se decide el orden y se evitan sorpresas.']];
+const LK=[['Empieza por M',`-- Productos que comienzan por M
+SELECT * FROM productos
+WHERE nombre LIKE 'M%';`],
+ ['Termina en a',`-- Productos que terminan en a
+SELECT * FROM productos
+WHERE nombre LIKE '%a';`],
+ ['Contiene USB',`-- Productos que contienen la palabra USB
+SELECT * FROM productos
+WHERE nombre LIKE '%USB%';`],
+ ['Segunda letra o',`SELECT nombre FROM productos
+WHERE nombre LIKE '_o%';`],
+ ['NOT LIKE',`SELECT nombre FROM productos
+WHERE nombre NOT LIKE '%a%';`]];
+const OR=[['ASC',`-- Orden ascendente
+SELECT * FROM productos
+ORDER BY valor ASC;`,'<b>ASC</b> ordena de menor a mayor. Es el orden por defecto si no escribe nada.'],
+ ['DESC',`-- Orden descendente
+SELECT * FROM productos
+ORDER BY valor DESC;`,'<b>DESC</b> ordena de mayor a menor.'],
+ ['Dos columnas',`SELECT id_categorias, nombre, valor
+FROM productos
+ORDER BY id_categorias ASC, valor DESC;`,'Primero agrupa visualmente por categoría y, dentro de cada una, del más caro al más barato.'],
+ ['LIMIT',`SELECT * FROM productos
+LIMIT 3;`,'<b>LIMIT 3</b> devuelve solo 3 filas. Sin ORDER BY no hay garantía de cuáles salen.'],
+ ['Top 3',`SELECT nombre, valor FROM productos
+ORDER BY valor DESC
+LIMIT 3;`,'Combinado con ORDER BY: los 3 productos más caros.'],
+ ['OFFSET',`SELECT * FROM productos
+ORDER BY id_productos
+LIMIT 3 OFFSET 3;`,'<b>OFFSET 3</b> salta las 3 primeras filas y muestra las 3 siguientes (productos 4, 5 y 6). MySQL también acepta <code>LIMIT 3, 3</code>.'],
+ ['DISTINCT',`SELECT DISTINCT id_categorias
+FROM productos;`,'<b>DISTINCT</b> quita los repetidos: muestra cada categoría que tiene productos una sola vez. La 5 (Alimentos) no aparece porque no tiene productos.']];
+const GR=[['GROUP BY',`SELECT
+    id_categorias,
+    COUNT(*) AS cantidad
+FROM productos
+GROUP BY id_categorias;`,'Junta las filas que tienen la misma categoría y cuenta cuántas hay en cada grupo.'],
+ ['HAVING',`SELECT
+    id_categorias,
+    COUNT(*) AS cantidad
+FROM productos
+GROUP BY id_categorias
+HAVING COUNT(*) > 2;`,'Muestra solo los grupos con más de dos productos. Solo la categoría 1 cumple.'],
+ ['Con el nombre',`SELECT c.nombre AS categoria,
+       COUNT(*) AS cantidad,
+       SUM(p.valor * p.stock) AS inventario
+FROM productos AS p
+INNER JOIN categorias AS c ON p.id_categorias = c.id_categorias
+GROUP BY c.nombre
+ORDER BY inventario DESC;`,'Con un <b>INNER JOIN</b> se muestra el nombre de la categoría en lugar del número, y se suma el inventario de cada una.'],
+ ['WHERE + HAVING',`SELECT id_categorias, COUNT(*) AS con_stock
+FROM productos
+WHERE stock > 0
+GROUP BY id_categorias
+HAVING COUNT(*) >= 1;`,'WHERE quita primero los productos sin stock; después se agrupa y HAVING filtra los grupos.']];
+tabSet('#agTabs',AG,'#agEx','#agTxt');tabSet('#maTabs',MA,'#maEx','#maTxt');tabSet('#txTabs',TX,'#txEx','#txTxt');
+tabSet('#fiTabs',FI,'#fiEx','#fiTxt');tabSet('#lkTabs',LK.map(x=>[x[0],x[1],'']),'#lkEx',null);tabSet('#orTabs',OR,'#orEx','#orTxt');tabSet('#grTabs',GR,'#grEx','#grTxt');
+$('#orTxt').innerHTML=OR[0][2];
+
+/* ===== cliente-servidor ===== */
+const CS=[['Cliente','MySQL Workbench, phpMyAdmin o su programa','Es la ventana donde usted escribe SQL. No guarda datos: envía las instrucciones al servidor y muestra la respuesta.'],
+ ['Servidor MySQL','mysqld · puerto 3306','Programa que queda encendido. Recibe las instrucciones, revisa usuario y permisos, ejecuta y responde. Atiende a muchos clientes a la vez.'],
+ ['Bases de datos','tienda, colegio, …','Un servidor guarda varias bases. Cada una tiene sus tablas. Con USE se escoge en cuál se trabaja.'],
+ ['Motor InnoDB','ENGINE = INNODB','La parte del servidor que guarda las filas en disco. Soporta transacciones y claves foráneas. Es el motor por defecto.']];
+$('#cs').innerHTML=CS.map((c,i)=>`<button class="srvbox" data-i="${i}"><b>${c[0]}</b><small>${c[1]}</small></button>`).join('');
+$$('#cs .srvbox').forEach(b=>b.onclick=()=>{$$('#cs .srvbox').forEach(x=>x.classList.toggle('on',x===b));const c=CS[b.dataset.i];$('#csTxt').innerHTML=`<b>${c[0]}:</b> ${c[2]}`});$$('#cs .srvbox')[1].click();
+
+/* ===== anatomía ===== */
+const AN=[['k','CREATE TABLE IF NOT EXISTS','Crea la tabla solo si no existe. Si ya existe, da una advertencia y no un error.'],['t','categorias','El nombre de la tabla. En plural y en minúscula, sin espacios ni tildes.'],['n','id_categorias INT','Columna de tipo entero.'],['k','AUTO_INCREMENT','MySQL asigna 1, 2, 3… automáticamente.'],['k','PRIMARY KEY','Clave primaria: no se repite ni puede quedar vacía.'],['s','nombre VARCHAR(100) NOT NULL','Texto de hasta 100 caracteres, obligatorio.'],['s','descripcion VARCHAR(255)','Texto opcional: acepta NULL.'],['t','ENGINE = INNODB','El motor de almacenamiento: InnoDB permite claves foráneas y transacciones.']];
+$('#anat').innerHTML=AN.map((a,i)=>`<button class="p ${a[0]}" data-i="${i}" style="font-family:var(--mono)">${esc(a[1])}</button>`).join(' ');
+$$('#anat .p').forEach(b=>b.onclick=()=>{$$('#anat .p').forEach(x=>x.classList.toggle('on',x===b));const a=AN[b.dataset.i];$('#anatTxt').innerHTML=`<code>${esc(a[1])}</code> · ${esc(a[2])}`});
+
+/* ===== DECIMAL ===== */
+function dec(){const v=$('#dv').value.trim(),p=parseInt($('#dp').value,10),s=parseInt($('#ds').value,10);$('#dSql').textContent=`-- columna DECIMAL(${p},${s})\nINSERT … VALUES (${v});`;
+  const x=Number(v);if(!isFinite(x)||!(p>0)||!(s>=0)||s>p){$('#dOut').textContent='—';$('#dWhy').textContent='Escriba un número y valores válidos (s no puede ser mayor que p).';return}
+  const r=Math.round(Math.abs(x)*10**s)/10**s*(x<0?-1:1);const ent=Math.trunc(Math.abs(r)).toString().length;
+  if(ent>p-s){$('#dOut').textContent='Error 1264';$('#dOut').style.color='var(--bad)';$('#dWhy').textContent=`Out of range value: DECIMAL(${p},${s}) solo admite ${p-s} dígitos enteros y este número tiene ${ent}.`;return}
+  $('#dOut').style.color='';$('#dOut').textContent=r.toFixed(s);$('#dWhy').textContent=`Se guarda con exactamente ${s} decimales (${p-s} dígitos enteros como máximo). ${s<((v.split('.')[1]||'').length)?'Los decimales que sobran se redondean.':''}`}
+['dv','dp','ds'].forEach(id=>$('#'+id).addEventListener('input',dec));$$('[data-d]').forEach(b=>b.onclick=()=>{const [a,p,s]=b.dataset.d.split(',');$('#dv').value=a;$('#dp').value=p;$('#ds').value=s;dec()});dec();
+
+/* ===== laboratorios número / texto ===== */
+async function numLab(){await ready;const v=$('#nv').value.trim();if(!/^-?\d+(\.\d+)?$/.test(v)){$('#nOut').innerHTML='<div><b>—</b><code>Escriba un número</code></div>';return}
+  const L=QDB.run(`SELECT ROUND(${v}) AS a, ROUND(${v}, 1) AS b, ROUND(${v}, 2) AS c, CEIL(${v}) AS d, FLOOR(${v}) AS e, TRUNCATE(${v}, 1) AS f;`,{safe:false})[0];
+  if(!L.ok)return;const r=L.res.values[0].map(Number),names=[`ROUND(${v})`,`ROUND(${v}, 1)`,`ROUND(${v}, 2)`,`CEIL(${v})`,`FLOOR(${v})`,`TRUNCATE(${v}, 1)`],sc=[0,1,2,0,0,1];
+  $('#nOut').innerHTML=r.map((x,i)=>`<div><code>${esc(names[i])}</code><b>${x.toFixed(sc[i])}</b></div>`).join('')}
+$('#nv').addEventListener('input',numLab);$$('[data-n]').forEach(b=>b.onclick=()=>{$('#nv').value=b.dataset.n;numLab()});
+function txtLab(){const t=$('#tv').value;const q=t.replace(/'/g,"''");
+  const items=[[`UPPER('${t}')`,t.toUpperCase()],[`LOWER('${t}')`,t.toLowerCase()],[`CHAR_LENGTH('${t}')`,Array.from(t).length],[`LENGTH('${t}')`,new TextEncoder().encode(t).length],[`CONCAT('${t}', ' - $', 85000)`,t+' - $85000']];
+  $('#tOut').innerHTML=items.map(i=>`<div><code>${esc(i[0])}</code><b>${esc(i[1])}</b></div>`).join('')}
+$('#tv').addEventListener('input',txtLab);txtLab();
+
+/* ===== constructor de filtros ===== */
+function bGen(){const c=$('#bc').value,o=$('#bo').value,v=$('#bv').value.trim(),x=$('#bx').value;let cond;
+  if(o==='IN')cond=`${c} IN (${v})`;else if(o==='BETWEEN')cond=`${c} BETWEEN ${v}`;else cond=`${c} ${o} ${v}`;
+  $('#bSql').textContent=`SELECT * FROM productos\nWHERE ${cond}${x?' '+x:''};`}
+['bc','bo','bv','bx'].forEach(id=>$('#'+id).addEventListener('input',bGen));
+$('#bo').addEventListener('change',()=>{const o=$('#bo').value;if(o==='IN')$('#bv').value='1, 2, 4';else if(o==='BETWEEN')$('#bv').value='50000 AND 500000';else if(/[^\d.]/.test($('#bv').value))$('#bv').value='100000';bGen()});
+$('#bc').addEventListener('change',()=>{const d={valor:'100000',stock:'10',id_categorias:'1'};if(!/IN|BETWEEN/.test($('#bo').value))$('#bv').value=d[$('#bc').value];bGen()});bGen();
+$('#bRun').onclick=async()=>{await ready;bGen();results(QDB.run($('#bSql').textContent),$('#bOut'))};
+
+/* ===== paginador ===== */
+let pg=1;
+async function pager(){await ready;const n=+$('#pgSize').value;const tot=+QDB.run('SELECT COUNT(*) FROM productos;')[0].res.values[0][0];const pages=Math.max(1,Math.ceil(tot/n));if(pg>pages)pg=pages;
+  $('#pgBtns').innerHTML=Array.from({length:pages},(_,i)=>`<button class="btn sm ${i+1===pg?'on':''}" data-p="${i+1}">Página ${i+1}</button>`).join('');
+  $$('#pgBtns [data-p]').forEach(b=>b.onclick=()=>{pg=+b.dataset.p;pager()});
+  const s=`SELECT id_productos, nombre, valor\nFROM productos\nORDER BY id_productos\nLIMIT ${n} OFFSET ${(pg-1)*n};`;$('#pgSql').textContent=s;results(QDB.run(s),$('#pgOut'))}
+$('#pgSize').onchange=()=>{pg=1;pager()};
+
+/* ===== analizador del script ===== */
+function analyze(){
+  const {stmts,segs}=scanScript(USER_SCRIPT);
+  // simular ejecución sobre una base con el estado antes del script (tablas ya creadas e insertadas las categorías)
+  const sim=new MyDB();stageDB(sim,3);
+  const log=sim.run(USER_SCRIPT,{safe:true,stop:true});
+  const badIdx=log.findIndex(l=>!l.ok);
+  const stState=stmts.map((s,i)=>badIdx<0||i<badIdx?'run':i===badIdx?'bad':'stop');
+  let html='';
+  segs.forEach(sg=>{const txt=USER_SCRIPT.slice(sg.a,sg.b);
+    if(sg.t==='cm'){html+=`<span class="cm">${esc(txt)}</span>`;return}
+    let pos=sg.a,acc='';
+    stmts.forEach((s,i)=>{const a=Math.max(s.a,sg.a),b=Math.min(s.b,sg.b);if(a<b&&a>=pos){acc+=esc(USER_SCRIPT.slice(pos,a));let piece=USER_SCRIPT.slice(a,b);
+      if(stState[i]==='bad'){const k=piece.indexOf('*/');if(k>=0){acc+=`<span class="bad">${esc(piece.slice(0,k+2))}</span><span class="stop">${esc(piece.slice(k+2))}</span>`}else acc+=`<span class="bad">${esc(piece)}</span>`}
+      else acc+=`<span class="${stState[i]}">${esc(piece)}</span>`;pos=b}});
+    acc+=esc(USER_SCRIPT.slice(pos,sg.b));html+=acc});
+  $('#scan').innerHTML=html;
+  const ran=log.filter(l=>l.ok).length;
+  $('#scanSum').innerHTML=`Workbench ejecuta <b>${ran}</b> sentencias (ALTER, ALTER, INSERT, UPDATE y tres SELECT). Al llegar al <code>*/</code> suelto se detiene con <b>Error 1064</b>, así que los tres UPDATE de stock y la suma del inventario <b>no se ejecutan</b>. Solución: borrar ese <code>*/</code> o seleccionar solo las líneas que quiere ejecutar.`;
+  return log;
+}
+$('#scanRun').onclick=async()=>{await ready;results(analyze(),$('#scanOut'))};
+
+/* ===== simulador Workbench ===== */
+function nav(){
+  if(!WDB)return;const ts=WDB.tables().sort();
+  $('#nav').innerHTML=`<details open><summary><b>${esc(WDB.schema)}</b></summary><details open><summary>Tables</summary>${ts.length?ts.map(t=>`<details><summary>▦ ${esc(t)}</summary>${WDB.reg[t].cols.map(c=>`<div class="colr"><span>${esc(c.name)}${c.key?` <b>${c.key}</b>`:''}</span><i>${esc(c.type)}</i></div>`).join('')}</details>`).join(''):'<div class="hint" style="display:block;padding-left:14px">(vacío)</div>'}</details></details>`;
+  $('#wbState').textContent=`${WDB.schema} · ${ts.length} tabla${ts.length===1?'':'s'}`;
+}
+function wbRun(onlyCur){
+  const ta=$('#ed');let src=ta.value;
+  if(onlyCur){const {stmts}=scanScript(src);const c=ta.selectionStart;const s=stmts.find(x=>c>=x.a&&c<=x.b+1)||stmts.filter(x=>x.a<=c).pop()||stmts[0];src=s?s.text+';':''}
+  else if(ta.selectionEnd>ta.selectionStart)src=src.slice(ta.selectionStart,ta.selectionEnd);
+  const log=WDB.run(src,{safe:$('#wbSafe').checked,stop:$('#wbStop').checked});results(log,$('#wbOut'));nav();
+}
+$('#wbAll').onclick=async()=>{await ready;wbRun(false)};$('#wbCur').onclick=async()=>{await ready;wbRun(true)};
+$('#ed').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();ready.then(()=>wbRun(!e.shiftKey))}};
+$('#wbFull').onclick=async()=>{await ready;stageDB(WDB,9);nav();$('#wbOut').innerHTML='<div class="okmsg">Tienda completa cargada.</div>'};
+$('#wbEmpty').onclick=async()=>{await ready;WDB.reset();nav();$('#wbOut').innerHTML='<div class="okmsg">Base tienda vacía. Puede ejecutar el script desde el CREATE TABLE.</div>'};
+const SN=[['Script completo (ordenado)',`DROP TABLE IF EXISTS productos;\nDROP TABLE IF EXISTS categorias;\n\n`+FULL+`\n\nSELECT * FROM productos;`],['Su script tal cual',USER_SCRIPT],['DESCRIBE',`DESCRIBE productos;`],['SHOW TABLES','SHOW TABLES;'],['JOIN con categorías',`SELECT p.nombre, c.nombre AS categoria, p.valor, p.stock\nFROM productos AS p\nINNER JOIN categorias AS c ON p.id_categorias = c.id_categorias\nORDER BY p.valor DESC;`],['Inventario por categoría',GR[2][1]],['Safe Updates (error 1175)',`UPDATE productos SET stock = 0;`],['Columna renombrada (1054)',`SELECT precio FROM productos;`]];
+$('#snips').innerHTML=SN.map(([t],i)=>`<button class="cmd" data-i="${i}">${t}</button>`).join('');
+$$('#snips .cmd').forEach(b=>b.onclick=()=>{$('#ed').value=SN[b.dataset.i][1];$('#ed').focus()});
+
+/* ===== reto ===== */
+let lastRes=null;
+const lv=(sql)=>{const l=LDB.run(sql,{safe:false})[0];return l&&l.res?l.res.values:null};
+const RETOS=[
+ ['Corrija las categorías: el Mouse (2), el Monitor (4) y el Disco SSD (6) deben quedar en la categoría <b>1</b>, en una sola instrucción.',`UPDATE productos\nSET id_categorias = 1\nWHERE id_productos IN (2, 4, 6);`,()=>{const v=lv('SELECT COUNT(*) FROM productos WHERE id_productos IN (2,4,6) AND id_categorias = 1;');return v&&+v[0][0]===3}],
+ ['Devuélvale el nombre al producto 1 (<code>Computador portátil</code>) y llame <code>Impresora láser</code> al producto 7.',`UPDATE productos SET nombre = 'Computador portátil' WHERE id_productos = 1;\nUPDATE productos SET nombre = 'Impresora láser' WHERE id_productos = 7;`,()=>{const v=lv('SELECT nombre FROM productos WHERE id_productos IN (1,7) ORDER BY id_productos;');return v&&v[0][0]==='Computador portátil'&&v[1][0]==='Impresora láser'}],
+ ['Cuente cuántos productos están agotados (stock 0), con el alias <code>agotados</code>.',`SELECT COUNT(*) AS agotados\nFROM productos\nWHERE stock = 0;`,()=>lastRes&&lastRes.columns.map(c=>c.toLowerCase()).includes('agotados')&&lastRes.values.length===1&&+lastRes.values[0][0]===+lv('SELECT COUNT(*) FROM productos WHERE stock = 0;')[0][0]],
+ ['Muestre <b>nombre y valor</b> de los 2 productos más baratos.',`SELECT nombre, valor\nFROM productos\nORDER BY valor ASC\nLIMIT 2;`,()=>{if(!lastRes||lastRes.values.length!==2||lastRes.columns.length!==2)return false;const e=lv('SELECT nombre FROM productos ORDER BY valor ASC LIMIT 2;');return e&&lastRes.values.every((r,i)=>r[0]===e[i][0])}],
+ ['Muestre en <b>mayúsculas</b> el nombre de los productos que contienen <code>USB</code> o <code>Bluetooth</code>.',`SELECT UPPER(nombre) AS nombre\nFROM productos\nWHERE nombre LIKE '%USB%' OR nombre LIKE '%Bluetooth%';`,()=>lastRes&&lastRes.values.length===2&&lastRes.values.every(r=>typeof r[0]==='string'&&r[0]===r[0].toUpperCase()&&/USB|BLUETOOTH/.test(r[0]))],
+ ['Muestre el <b>nombre de cada categoría</b> y su <b>valor de inventario</b> (SUM de valor × stock), solo para las que superan 1.000.000.',`SELECT c.nombre, SUM(p.valor * p.stock) AS inventario\nFROM productos AS p\nINNER JOIN categorias AS c ON p.id_categorias = c.id_categorias\nGROUP BY c.nombre\nHAVING SUM(p.valor * p.stock) > 1000000;`,()=>{if(!lastRes)return false;const e=lv('SELECT c.nombre FROM productos p JOIN categorias c ON p.id_categorias=c.id_categorias GROUP BY c.nombre HAVING SUM(p.valor*p.stock) > 1000000;');if(!e)return false;const got=lastRes.values.map(r=>r.find(x=>typeof x==='string')).sort();return got.length===e.length&&e.map(r=>r[0]).sort().every((x,i)=>x===got[i])}]];
+$('#retos').innerHTML=RETOS.map((r,i)=>`<li data-i="${i}"><div>${r[0]}<details><summary>Ver una solución</summary><code style="white-space:pre-wrap">${esc(r[1])}</code></details></div><span class="rp">pendiente</span></li>`).join('');
+function labCheck(){if(!LDB)return;let n=0;$$('#retos li').forEach((li,i)=>{let ok=false;try{ok=!!RETOS[i][2]()}catch(e){}if(li.classList.contains('done'))ok=true;li.classList.toggle('done',ok);li.querySelector('.rp').textContent=ok?'¡hecho!':'pendiente';n+=ok});$('#labScore').textContent=`${n} / ${RETOS.length}`;if(n===RETOS.length&&!labCheck.done){labCheck.done=1;toast('¡Reto completo!')}}
+async function labRun(){try{await ready}catch(e){return}const log=LDB.run($('#labEd').value,{safe:true});const rs=log.filter(l=>l.res);if(rs.length)lastRes=rs[rs.length-1].res;results(log,$('#labOut'));labCheck()}
+$('#labRun').onclick=labRun;$('#labEd').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();labRun()}};
+$('#labReset').onclick=async()=>{await ready;stageDB(LDB,9);lastRes=null;labCheck.done=0;$$('#retos li').forEach(li=>li.classList.remove('done'));labCheck();$('#labOut').innerHTML='<div class="okmsg">Tienda inicial restaurada.</div>'};
+
+/* ===== errores ===== */
+const ERRS=[['Error 1064 · syntax error near \'*/\'','Hay un cierre de comentario suelto o falta una coma, un paréntesis o una comilla. Los comentarios /* */ no se anidan.'],
+ ['Error 1046 · No database selected','Falta USE tienda; antes de crear o consultar tablas (o haga doble clic en la base en el panel SCHEMAS).'],
+ ['Error 1146 · Table \'tienda.producto\' doesn\'t exist','El nombre está mal escrito (producto en vez de productos) o la tabla no se ha creado.'],
+ ['Error 1054 · Unknown column \'precio\'','Después del RENAME COLUMN, la columna se llama valor. Use DESCRIBE productos para ver los nombres actuales.'],
+ ['Error 1175 · safe update mode','UPDATE o DELETE sin WHERE por clave primaria. Escriba WHERE id_productos = …, o desactive el modo seguro solo si sabe lo que hace.'],
+ ['Error 1136 · Column count doesn\'t match','Nombró 4 columnas y envió 3 valores (o al revés). Cuente los dos lados.'],
+ ['Error 1364 · Field \'nombre\' doesn\'t have a default value','No envió una columna NOT NULL que no tiene DEFAULT.'],
+ ['Error 1452 · foreign key constraint fails','La categoría que envió no existe. Solo aparece si la clave foránea se creó con FOREIGN KEY aparte.'],
+ ['Error 3730 · Cannot drop table referenced by a foreign key','Borre primero la tabla hija (productos) y después la padre (categorias).'],
+ ['Error 1111 · Invalid use of group function','Puso COUNT, SUM o AVG en el WHERE. Las condiciones sobre grupos van en HAVING.']];
+$('#errs').innerHTML=ERRS.map(([p,f])=>`<button class="err2"><b><code>${esc(p)}</code></b><small>Toque para ver la solución</small><span class="fix">${esc(f)}</span></button>`).join('');
+$$('.err2').forEach(b=>b.onclick=()=>b.classList.toggle('open'));
+
+/* ===== quiz ===== */
+const QUIZ=[
+ {q:'¿Cuál es la principal diferencia entre MySQL y SQLite?',o:['MySQL no usa SQL','MySQL es un servidor que atiende muchos clientes; SQLite es un archivo','SQLite tiene usuarios y permisos','No hay diferencia'],a:1,e:'MySQL funciona como servidor (puerto 3306); SQLite guarda todo en un archivo.'},
+ {q:'¿Qué hace AUTO_INCREMENT?',o:['Suma 1 al stock','Asigna automáticamente el siguiente número a cada fila nueva','Ordena la tabla','Crea una clave foránea'],a:1,e:'Por eso no se envía id_categorias en el INSERT.'},
+ {q:'En DECIMAL(15,3), ¿cuántos dígitos enteros caben?',o:['15','3','12','18'],a:2,e:'15 dígitos en total, 3 decimales: quedan 12 enteros.'},
+ {q:'En MySQL 8, ¿qué pasa con id_categorias INT REFERENCES categorias(id_categorias)?',o:['Crea la clave foránea','Se acepta pero se ignora: no crea la clave foránea','Da error','Borra la tabla categorias'],a:1,e:'En MySQL 8.0 y 8.4 hay que usar FOREIGN KEY (…) REFERENCES … aparte.'},
+ {q:'Después de RENAME COLUMN precio TO valor, ¿qué pasa con SELECT precio FROM productos?',o:['Funciona igual','Error 1054: Unknown column','Muestra NULL','Muestra valor'],a:1,e:'La columna ya no se llama precio.'},
+ {q:'¿Qué calcula SUM(valor * stock)?',o:['El precio promedio','El número de productos','El valor total del inventario','El producto más caro'],a:2,e:'Multiplica valor por stock en cada fila y suma todo.'},
+ {q:'¿Cuánto da CEIL(28333.2)?',o:['28333','28334','28333.2','28000'],a:1,e:'CEIL sube al entero siguiente.'},
+ {q:"¿Qué productos encuentra WHERE nombre LIKE 'M%'?",o:['Los que terminan en M','Los que contienen M','Los que empiezan por M','Solo los que se llaman M'],a:2,e:'% al final significa "lo que sea después".'},
+ {q:'¿Qué muestra LIMIT 3 OFFSET 3?',o:['Las filas 1 a 3','Las filas 4 a 6','Las filas 3 a 6','Solo la fila 3'],a:1,e:'Salta 3 filas y muestra las 3 siguientes.'},
+ {q:'¿Dónde va la condición COUNT(*) > 2?',o:['En el WHERE','En el ORDER BY','En el HAVING','En el FROM'],a:2,e:'HAVING filtra los grupos después del GROUP BY.'}];
+const L='ABCD';const qs=QUIZ.map(()=>null);let pick=null;
+function drawQuiz(){
+  const box=$('#quiz');const qi=qs.findIndex(x=>!x);const pts=qs.filter(x=>x&&x.ok).length;
+  if(qi<0){box.innerHTML=`<div class="result"><div class="eyebrow">Quiz terminado</div><div class="big score">${pts} / ${QUIZ.length}</div><p>${pts===10?'¡Perfecto!':pts>=7?'¡Muy bien! Revise las que falló.':'Repase los ejemplos en el simulador y vuelva a intentarlo.'}</p></div>`+
+      QUIZ.map((q,i)=>`<div class="case-row"><b>${i+1}. ${esc(q.q)}</b><p>Su respuesta: <b>${L[qs[i].pick]}.</b> ${esc(q.o[qs[i].pick])} <span class="pill ${qs[i].ok?'ok':''}">${qs[i].ok?'Correcta':'Incorrecta'}</span></p>${qs[i].ok?'':`<p>Correcta: <b>${L[q.a]}.</b> ${esc(q.o[q.a])}</p>`}</div>`).join('')+`<div><button class="btn" id="qRetry">Repetir quiz</button></div>`;
+    $('#qRetry').onclick=()=>{qs.fill(null);drawQuiz()};return}
+  const q=QUIZ[qi];pick=null;
+  box.innerHTML=`<div class="qhead"><span class="cap score" style="margin:0">Pregunta ${qi+1} de ${QUIZ.length}</span><span class="cap score" style="margin:0">Correctas: ${pts}</span></div><div class="qbar"><div style="width:${qi/QUIZ.length*100}%"></div></div><h3>${esc(q.q)}</h3><div class="q" role="radiogroup">${q.o.map((t,j)=>`<button class="opt" role="radio" aria-checked="false" data-j="${j}"><span class="lt">${L[j]}</span>${esc(t)}</button>`).join('')}</div><div><button class="btn primary" id="qOk" disabled>Confirmar respuesta</button></div>`;
+  const opts=[...box.querySelectorAll('.opt')];
+  opts.forEach(b=>b.onclick=()=>{pick=+b.dataset.j;opts.forEach(x=>{x.classList.toggle('picked',x===b);x.setAttribute('aria-checked',x===b)});$('#qOk').disabled=false});
+  $('#qOk').onclick=()=>{const ok=pick===q.a;qs[qi]={pick,ok};opts.forEach(x=>x.disabled=true);opts[q.a].classList.add('right');if(!ok)opts[pick].classList.add('wrong');
+    $('#qOk').parentElement.innerHTML=`<div class="result" style="margin-bottom:10px"><b>${ok?'¡Correcto!':'Incorrecto.'}</b> ${esc(q.e)}</div><button class="btn primary" id="qNext">${qi===QUIZ.length-1?'Ver resultado':'Siguiente pregunta'}</button>`;
+    $('#qNext').onclick=drawQuiz;$('#qNext').focus()};
+}
+drawQuiz();
+
+/* ===== resumen ===== */
+const SUM=[['Crear y usar la base','CREATE DATABASE tienda;\nUSE tienda;'],['Tabla con clave primaria',STEPS[0]],['Clave foránea (todas las versiones)',EX.fkB.sql.split('\n\nINSERT')[0].replace('DROP TABLE IF EXISTS productos;\n','')],['Cambiar tipo / nombre',STEPS[3]+'\n'+STEPS[4]],['Insertar varias filas',STEPS[2]],['Actualizar',STEPS[6]],['Agregación',AG[6][1]],['Matemáticas','SELECT ROUND(valor, 2), CEIL(valor / 3), FLOOR(valor / 3) FROM productos;'],['Texto',"SELECT UPPER(nombre), CONCAT(nombre, ' - $', valor), CHAR_LENGTH(nombre) FROM productos;"],['Filtros',"SELECT * FROM productos WHERE valor BETWEEN 50000 AND 500000 AND id_categorias IN (1, 2, 4);"],['LIKE',"SELECT * FROM productos WHERE nombre LIKE '%USB%';"],['Orden y páginas','SELECT * FROM productos ORDER BY id_productos LIMIT 3 OFFSET 3;'],['Agrupar',GR[1][1]]];
+$('#sheet tbody').innerHTML=SUM.map(([t,s],i)=>`<tr><td>${t}</td><td><pre style="margin:0;white-space:pre-wrap">${esc(s)}</pre></td><td><button class="btn sm" data-sum="${i}">Abrir en el simulador</button></td></tr>`).join('');
+$$('[data-sum]').forEach(b=>b.onclick=()=>{$('#ed').value=SUM[b.dataset.sum][1];go(slideIdx('Simulador'));$('#ed').focus()});
+
+/* ===== arranque ===== */
+ready.then(()=>{SDB=new MyDB();TDB=new MyDB();QDB=new MyDB();WDB=new MyDB();LDB=new MyDB();resetQ();stageDB(WDB,9);stageDB(LDB,9);nav();labCheck();numLab();pager();analyze()})
+ .catch(()=>{$('#wbState').textContent='Sin motor: revise su conexión';toast('El simulador necesita internet para cargar.')});
+
+/* ===== PDF ===== */
+function loadScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('load'));document.head.appendChild(s)})}
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+(async()=>{
+  const downloads=window.claude?.use?await window.claude.use('downloads'):null;
+  if(window.claude?.use&&!downloads)return;
+  const btn=$('#pdfBtn');btn.hidden=false;
+  btn.onclick=async()=>{btn.disabled=true;const back=cur;
+    try{toast('Preparando el PDF…',true);
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      try{await document.fonts.ready}catch(e){}
+      document.documentElement.classList.add('exporting');
+      const bg=getComputedStyle(document.body).backgroundColor;const rgb=(bg.match(/\d+/g)||[238,242,246]).slice(0,3).map(Number);
+      const {jsPDF}=window.jspdf;let pdf=null;
+      for(let i=0;i<slides.length;i++){toast(`Generando página ${i+1} de ${slides.length}…`,true);go(i);await frame();
+        const canvas=await html2canvas(slides[i],{scale:2,backgroundColor:bg,logging:false});
+        const W=1280,pad=48,w=W-pad*2,h=Math.round(canvas.height*w/canvas.width),H=Math.max(720,h+pad*2),o=W>H?'landscape':'portrait';
+        if(!pdf)pdf=new jsPDF({orientation:o,unit:'px',format:[W,H],hotfixes:['px_scaling']});else pdf.addPage([W,H],o);
+        pdf.setFillColor(rgb[0],rgb[1],rgb[2]);pdf.rect(0,0,W,H,'F');pdf.addImage(canvas.toDataURL('image/jpeg',.9),'JPEG',pad,Math.round((H-h)/2),w,h)}
+      document.documentElement.classList.remove('exporting');go(back);
+      const name='Clase07-Introduccion-a-MySQL.pdf';
+      if(downloads){toast('Confirme la descarga en la ventana que aparece.',true);await downloads.save({filename:name,data:pdf.output('blob')})}else pdf.save(name);
+      toast('PDF guardado.')}
+    catch(e){document.documentElement.classList.remove('exporting');go(back);const c=e&&e.code;
+      if(c==='declined')toast('Descarga cancelada.');else if(['unavailable','not_granted','capability_disabled','capability_removed'].includes(c)){toast('La descarga no está disponible en esta vista.');btn.hidden=true}else toast('No se pudo generar el PDF. Revise su conexión e inténtelo de nuevo.')}
+    finally{btn.disabled=false}};
+})();
+
+const m0=(location.hash||'').match(/^#s(\d+)$/);go(m0?parseInt(m0[1],10)-1:0);
+</script>
+
+</body>
+</html>
