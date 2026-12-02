@@ -1,0 +1,59 @@
+Persona responsable y dedicada, reconocida por la puntualidad y el compromiso en el trabajo. Con facilidad para aprender nuevas herramientas digitalesy adaptarse a diferentes funciones. Interesado en desarrollarse en un empleo estable. Mas enfocado al desarrollo FrontEnd, tambien se hago stack y me mouevo a la perfeccion por todas las capaz de una aplicacion.
+
+FrontEnd
+|
+API
+|
+BackEnd
+!
+base de dartos
+
+
+
+-------------------------------------------------------------------------------------
+Escucha activa.
+Empatía.
+Autocontrol.
+Tolerancia a la frustración.
+Adaptabilidad emocional.
+Colaboración.
+Compromiso.
+Disciplina.
+Puntualidad.
+--------------------------------------------------------
+
+1. Programación y desarrollo de software
+
+	Programación en Python.
+	Desarrollo web (HTML, CSS y JavaScript).
+		react, angular, vue.
+
+		ecosistema - herramientas
+		Tailwind, sass, boostrap
+
+		node.js, c#, python, PHP
+	Manejo de bases de datos SQL.
+	Diseño de bases de datos.
+	Depuración de código (debugging).
+	Control de versiones con Git y GitHub.
+
+6. Herramientas y aplicaciones
+	Visual Studio Code.
+
+
+Los 4 pasos de un pitch son:
+
+1. Gancho (Hook): Captar la atención del público desde el inicio con un dato curioso, una pregunta, una estadística o una frase impactante.
+
+2. Problema (Problem): Identificar una necesidad, dificultad o situación que requiere una solución.
+
+3. Solución (Solution): Presentar tu propuesta, tus habilidades y cómo puedes resolver ese problema.
+
+4. Cierre (Call to Action): Convencer al público de elegirte, dejando clara tu propuesta de valor y por qué deberían confiar en ti.
+
+Ejemplo para tu presentación laboral:
+- Gancho: Un dato curioso sobre la importancia de la ciberseguridad.
+- Problema: Un banco no puede permitirse interrupciones en sus sistemas.
+- Solución: Tus habilidades técnicas, capacidad analítica, trabajo en equipo y respuesta ante incidentes.
+- Cierre: Por qué eres el candidato indicado para el puesto.
+Consejo: Un buen pitch no consiste en hablar mucho, sino en transmitir una idea clara, generar confianza y convencer.
