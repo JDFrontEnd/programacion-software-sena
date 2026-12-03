@@ -1,6 +1,48 @@
+import mysql.connector #libreria para la conexion a la base de datos
 
+try:
+    conexion = mysql.connector.connect(
+        host="localhost",
+        port=3306,
+        user="root",
+        password="",
+        database="tienda_db"
+    )
+    if conexion.is_connected():
+        print("Conexión exitosa a la base de datos")
+        
+    cursor = conexion.cursor() #creamos un cursor para ejecutar sentencias sql
 
-""" maquina de golocinas """
+    sql = "SELECT * FROM productos" #sentencia sql para seleccionar todos los productos de la tabla productos
+    cursor.execute(sql) #ejecutamos la sentencia sql
+    resultados = cursor.fetchall() #obtenemos todos los resultados de la consulta
+    print("Productos disponibles:")
+    for producto in resultados: #iteramos sobre los resultados y los imprimimos
+        print(f"ID: {producto[0]}, Nombre: {producto[1]}, Precio: {producto[2]}")
+    while True: #creamos un bucle infinito para que el usuario pueda comprar varios productos
+        id_producto = input("Ingrese el ID del producto que desea comprar: ")
+        cantidad = input("Ingrese la cantidad que desea comprar: ")
+        sql = "SELECT * FROM productos WHERE id = %s" #sentencia sql para seleccionar el producto con el id ingresado por el usuario  
+        cursor.execute(sql, (id_producto,)) #ejecutamos la sentencia sql   
+        producto = cursor.fetchone() #obtenemos el producto seleccionado
+        if producto is None: #si el producto no existe, imprimimos un mensaje de error y volvemos al bucle
+            print("Producto no encontrado")
+            continue
+        total = producto[2] * int(cantidad) #calculamos el total a pagar
+        print(f"Total a pagar: {total}")
+    
+
+except mysql.connector.Error as e:
+    print(f"Error al conectar a la base de datos:")
+
+finally:
+    if 'conexion' in locals() and conexion.is_connected():
+        conexion.close()
+        print("Conexión cerrada")
+
+    
+
+""" maquina de golocinas 
 
 menu = {
     "papas": 1000,
@@ -54,4 +96,4 @@ if pago != total:
     
 
 if pago == int(total):
-    print("pago verificado, gracias por su compra")
+    print("pago verificado, gracias por su compra")"""
