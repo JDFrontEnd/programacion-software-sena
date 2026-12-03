@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1:3306
--- Tiempo de generación: 03-12-2026 a las 00:22:59
+-- Tiempo de generación: 03-12-2026 a las 16:24:10
 -- Versión del servidor: 8.4.7
 -- Versión de PHP: 8.3.28
 

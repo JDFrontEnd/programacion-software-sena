@@ -6,7 +6,7 @@ try:
         port=3306,
         user="root",
         password="",
-        database="tienda_db"
+        database="tienda"
     )
     if conexion.is_connected():
         print("Conexión exitosa a la base de datos")

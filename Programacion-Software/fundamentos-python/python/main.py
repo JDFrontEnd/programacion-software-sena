@@ -222,7 +222,7 @@ print(f"Nombre de usuario: {nameUser}\nNuemeeo de identificacion: {numberIdentif
 
 respueste = input("señor usuario ingrese la traduccion literal de la palabra ")
 
-"""    
+
 passward = int(input('pasward: '))
 contador = 0
 passward = 1234
@@ -308,9 +308,7 @@ while contador > 0:
         else:
           print('acceso concedido')
           break 
-       """
-  
-"""   
+      
 my_int_1 = 56
 my_int_2 = -4
 print(type(my_int_2))
@@ -322,56 +320,51 @@ floor_div_ints = my_int_1 // my_int_2
 
 print(type(my_float_1)) # <class 'float'>
 print(type(my_float_2)) # <class 'float'>
-print('Integer Floor Division:', floor_div_ints) """
+print('Integer Floor Division:', floor_div_ints)
 
-
-""" users = [
+users = [
   {"user": "juan", "passward": 123},
   {"user": "ana", "passward": 456}
 ]
 
 print(users[0].get("passward"))
 print(users[1].get("passward"))
- """
+
       
   
 # while True:
   
-""" numeros = [1, 2, 3, 4, 5, 6, 7, 8, 9, True]
+numeros = [1, 2, 3, 4, 5, 6, 7, 8, 9, True]
 
-contador = 0 """
+contador = 0 
 
-""" while contador < len(numeros):
+while contador < len(numeros):
   print(f"{numeros[contador]} Esta en el indice: {contador}")
-  contador += 1 """
+  contador += 1
 
-""" while True:
+while True:
   if numeros[contador] is True:
     break
   else: 
     print(f"{numeros[contador]} Esta en el indice: {contador}")
   contador += 1
- """
 
 
 
 # Calcula la suma y el promedio de una lista de notas con while, sin usar sum(
-""" notas = [3.5, 4.0, 2.8, 5.0, 4.2]
+notas = [3.5, 4.0, 2.8, 5.0, 4.2]
 contador = 0
 suma = 0
 
 while contador < len(notas):
   suma += notas[contador]
   contador += 1
-print(f"nota: {suma} promedio: {suma / len(notas)}") """
-
-1
-2
+print(f"nota: {suma} promedio: {suma / len(notas)}") 
 
 #Dada una lista de numeros, crea una nueva lista que contenga solo los numeros pares y otra con los impares.
 
 
-""" numeros = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+numeros = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
 pares = []
 impares = []
 contador = 0
@@ -384,12 +377,12 @@ while contador < len(numeros):
     contador += 1
   
 print(pares)
-print(impares) """
+print(impares)
 
 # Pide numeros al usuario y guárdalos en una lista hasta que escriba 0. Luego muestra cuántos ingreso, el
 # mayor y el menor (sin usar max() ni min()).
 
-""" a = []
+a = []
 
 while True:
   numeros = int(input("Ingrese el primer número: "))
@@ -397,19 +390,17 @@ while True:
     a.append(numeros)
   else:
     break
-print(a) """
+print(a) 
 
 
-""" num = int(input("Ingresa un numero: "))
+num = int(input("Ingresa un numero: "))
 
 contador = num
 
 while contador > 0:
   print(contador)
   contador -= 1
-print("¡Despegue!") """
-
-
+print("¡Despegue!") 
 
 
 numbers = []
