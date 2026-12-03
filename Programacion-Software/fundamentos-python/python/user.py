@@ -44,7 +44,7 @@ else:
         print('Numero acertado') """
         
         
-palabra = input('Ingresa un palabra: ').strip().lower()
+""" palabra = input('Ingresa un palabra: ').strip().lower()
 vocales = 'a e i o u'
 v = []
 c = []
@@ -58,8 +58,9 @@ while contador < len(palabra):
                 c.append(palabra[contador])                
         contador += 1
 else:
-        print(f'Cantidad de vocales: {len(v)}\nCantidad de consonantes: {len(c)}')
-      
+        print(f'Cantidad de vocales: {len(v)}\nCantidad de consonantes: {len(c)}') """
+        
+
 
 
         
