@@ -58,9 +58,15 @@ while contador < len(palabra):
                 c.append(palabra[contador])                
         contador += 1
 else:
-        print(f'Cantidad de vocales: {len(v)}\nCantidad de consonantes: {len(c)}') """
-        
+        print(f'Cantidad de vocales: {len(v)}\nCantidad de consonantes: {len(c)}')
+       """
 
 
+saldo = 500000
 
-        
+""" while != 'salir':
+        print('--------------------\nOpciones disponibles\nsaldo, retirar, depositar, salir\n--------------------')
+        hasPregunta = input('¿Que quieres hacer? ').strip().lower()
+        if hasPregunta == 'saldo':
+                
+ """
