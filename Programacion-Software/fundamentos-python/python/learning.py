@@ -95,6 +95,10 @@ y = "John"
 # print(type(x))
 # print(type(y))
 
+
+
+
+#isinstance
 """ 
 Habrá momentos en tu programa en los que necesites verificar que una variable en particular sea de un tipo específico antes de realizar operaciones sobre ella. Aquí es donde la función isinstance() resulta útil.
 Aquí tienes una variable de ejemplo con una cadena asignada:
