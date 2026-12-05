@@ -1,0 +1,2169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Python y MySQL: CRUD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+
+/* Layout: una diapositiva a la vez sobre papel cuadriculado de esquema; barra de control fija abajo */
+:root{
+  --bg:#EEF2F6; --paper:#FFFFFF; --ink:#13233A; --muted:#55657A; --line:#D3DCE6;
+  --accent:#E0861A; --accent-ink:#8A4C00; --blue:#2856A8; --blue-soft:#DCE7F7;
+  --ok:#1E7F4F; --bad:#B23A3A; --grid:rgba(40,86,168,.07); --ok-soft:#E3F2EA; --bad-soft:#F7E4E4; --accent-soft:#FBEEDC; --bar:rgba(238,242,246,.9);
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1724; --paper:#172235; --ink:#E6ECF4; --muted:#9AA9BD; --line:#2A3A52;
+  --accent:#F2A13D; --accent-ink:#F7BE74; --blue:#7FA8EE; --blue-soft:#1F3254;
+  --ok:#4FC28A; --bad:#EE7B7B; --grid:rgba(127,168,238,.06); --ok-soft:#183A2C; --bad-soft:#3E2124; --accent-soft:#3A2C17; --bar:rgba(15,23,36,.9); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1724; --paper:#172235; --ink:#E6ECF4; --muted:#9AA9BD; --line:#2A3A52;
+  --accent:#F2A13D; --accent-ink:#F7BE74; --blue:#7FA8EE; --blue-soft:#1F3254;
+  --ok:#4FC28A; --bad:#EE7B7B; --grid:rgba(127,168,238,.06); --ok-soft:#183A2C; --bad-soft:#3E2124; --accent-soft:#3A2C17; --bar:rgba(15,23,36,.9); color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;overflow-x:hidden}
+.deck{min-height:100%;display:flex;flex-direction:column;padding-inline:16px}
+.stage{flex:1;display:grid;place-items:center;padding-block:28px 96px}
+.slide{width:100%;max-width:980px;display:none;flex-direction:column;gap:22px;animation:in .45s ease both}
+.slide.active{display:flex}
+@keyframes in{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.05}
+h1{font-size:clamp(48px,10vw,112px);font-weight:800;letter-spacing:-.03em}
+h2{font-size:clamp(30px,5vw,50px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:20px;font-weight:700}
+p{margin:0;max-width:65ch}
+.lead{font-size:clamp(17px,2.2vw,21px);color:var(--muted)}
+code,.mono{font-family:var(--mono)}
+.hl{color:var(--accent-ink)}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.row>*{flex:1 1 260px;min-width:0}
+pre{margin:0;font-family:var(--mono);font-size:13.5px;line-height:1.6;overflow-x:auto;white-space:pre;color:var(--ink)}
+.k{color:var(--blue)} .s{color:var(--accent-ink)} .n{color:var(--ok)} .c{color:var(--muted)}
+
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 14px;font-weight:500}
+.btn:hover{border-color:var(--blue)}
+.btn.on{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+
+/* portada */
+.cover{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+.cover>*{min-width:0}
+@media (max-width:760px){.cover{grid-template-columns:1fr}}
+.typed{min-height:250px}
+.cursor{display:inline-block;width:8px;height:1.1em;background:var(--accent);vertical-align:-3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* escalado */
+.servers{display:flex;gap:10px;align-items:flex-end;min-height:150px;flex-wrap:wrap}
+.srv{width:46px;border-radius:6px;background:var(--blue-soft);border:2px solid var(--blue);display:flex;flex-direction:column;gap:4px;padding:6px;transition:height .35s}
+.srv i{display:block;height:5px;border-radius:2px;background:var(--blue);opacity:.6}
+.meter{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.meter b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* tipos */
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.typebox{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+.typebox>*{min-width:0}
+@media (max-width:760px){.typebox{grid-template-columns:1fr}}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:3px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);margin:0 6px 6px 0}
+dl{margin:0;display:grid;gap:10px}
+dt{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+dd{margin:0}
+
+/* sql vs doc */
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;font-variant-numeric:tabular-nums}
+th{background:var(--blue-soft);font-family:var(--mono);font-size:12px}
+.tblwrap{overflow-x:auto}
+.cap{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px}
+.fk{color:var(--accent-ink);font-weight:600}
+
+/* CAP */
+.capwrap{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:center}
+.capwrap>*{min-width:0}
+@media (max-width:760px){.capwrap{grid-template-columns:1fr}}
+svg text{font-family:var(--body)}
+.vtx{cursor:pointer}
+.vtx circle{fill:var(--paper);stroke:var(--line);stroke-width:2;transition:all .2s}
+.vtx.sel circle{fill:var(--accent);stroke:var(--accent)}
+.vtx text{fill:var(--ink);font-weight:700;font-size:22px}
+.vtx.sel text{fill:var(--paper)}
+.edge{stroke:var(--line);stroke-width:3}
+.edge.on{stroke:var(--accent);stroke-width:5}
+
+/* chooser & quiz */
+.q{display:grid;gap:10px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:12px 14px}
+.opt:hover{border-color:var(--blue)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.result{border-left:4px solid var(--accent);padding:12px 16px;background:var(--paper);border-radius:0 8px 8px 0}
+.score{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+ul.clean{margin:0;padding-left:20px;display:grid;gap:6px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vs>*{min-width:0}
+@media (max-width:640px){.vs{grid-template-columns:1fr}}
+.big{font-family:var(--display);font-size:44px;font-weight:800;letter-spacing:-.02em}
+
+/* barra */
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
+  background:var(--bar);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;justify-content:space-between}
+.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dot{width:10px;height:10px;border-radius:50%;border:0;background:var(--line);padding:0}
+.dot.on{background:var(--accent);width:24px;border-radius:5px}
+.counter{font-family:var(--mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
+.progress{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:3px;background:var(--accent);transition:width .3s}
+.hint{font-size:12px;color:var(--muted)}
+.pdfbtn{display:inline-flex;align-items:center;gap:6px;font-weight:600;border-color:var(--accent);color:var(--accent-ink)}
+.pdfbtn:disabled{opacity:.6;cursor:progress}
+.navgrp{display:flex;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px);z-index:20}
+.exporting .slide{animation:none!important}
+.exporting .bar,.exporting .progress,.exporting .hint{visibility:hidden}
+@media (max-width:560px){.pdfbtn .lbl{display:none}}
+
+/* guía GA2 */
+.meta{display:inline-flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.intro{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+.intro>*{min-width:0}
+@media (max-width:760px){.intro{grid-template-columns:1fr}}
+.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;counter-reset:st}
+.route button{width:100%;height:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px 12px;display:grid;gap:4px;font-size:14px;font-weight:500}
+.route button::before{counter-increment:st;content:"Etapa " counter(st);font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.route button:hover{border-color:var(--blue)}
+.route button.on{border-color:var(--accent);background:var(--accent-soft)}
+.endpoints{display:grid;gap:6px}
+.ep{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-family:var(--mono);font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.ep code{min-width:0;overflow-wrap:anywhere}
+.ep small{font-family:var(--body);color:var(--muted);flex-basis:100%;font-size:13px}
+.verb{font-weight:600;font-size:11px;padding:2px 7px;border-radius:4px;color:var(--paper);min-width:52px;text-align:center}
+.GET{background:var(--blue)} .POST{background:var(--ok)} .PUT{background:var(--accent-ink)} .DELETE{background:var(--bad)}
+@media (max-width:560px){.hint{display:none}}
+
+/* clase 01 */
+.arrow{text-align:center;font-size:22px;color:var(--accent-ink);line-height:1}
+.ev{display:grid;gap:10px;align-content:start}
+.timeline{display:flex;gap:4px;flex-wrap:wrap}
+.timeline button{border:1px solid var(--line);background:var(--blue-soft);color:var(--ink);border-radius:6px;padding:10px 8px;text-align:left;font-size:13px;display:grid;gap:2px;min-width:110px}
+.timeline button b{font-family:var(--mono);font-size:12px;color:var(--blue)}
+.timeline button.on{background:var(--accent-soft);border-color:var(--accent)}
+.flips{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.flip{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:16px;text-align:left;display:grid;gap:8px;min-height:130px;align-content:start}
+.flip .cap{margin:0}
+.flip .ans{color:var(--muted)}
+.flip.open{border-color:var(--blue)}
+.flip.open .ans{color:var(--ink)}
+.probs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.prob{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:16px;text-align:left;display:grid;gap:8px;align-content:start}
+.prob h3{font-size:18px}
+.prob .sol{border-top:1px dashed var(--line);padding-top:8px}
+.prob.open{border-color:var(--ok)}
+table.cmp{min-width:680px}
+table.cmp th,table.cmp td{vertical-align:top;padding:10px 12px;border-left:0;border-right:0}
+table.cmp td:first-child{font-weight:600;width:22%}
+table.cmp td{line-height:1.45}
+table.cmp td small{display:block;color:var(--muted);margin-top:4px;font-family:var(--mono);font-size:12px}
+.cell-hidden{cursor:pointer}
+.cell-hidden .txt{visibility:hidden}
+.cell-hidden::before{content:"Toque para revelar";display:block;font-family:var(--mono);font-size:12px;color:var(--accent-ink)}
+.acro{display:grid;gap:8px}
+.acro div{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start}
+.acro b{font-family:var(--display);font-size:30px;line-height:1;color:var(--accent-ink)}
+.acro b.w{font-size:16px;line-height:1.6}
+.nodes{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.node{border:2px solid var(--blue);border-radius:10px;padding:12px;text-align:center;background:var(--blue-soft);transition:all .25s}
+.node small{color:var(--muted)}
+.node.down{border-color:var(--bad);background:var(--bad-soft)}
+.node.stale{border-color:var(--accent);background:var(--accent-soft)}
+.link{font-family:var(--mono);font-size:11px;color:var(--ok);border-top:3px solid var(--ok);padding-top:4px;min-width:70px;text-align:center}
+.link.cut{color:var(--bad);border-top:3px dashed var(--bad)}
+.case-row{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.case-row:last-child{border-bottom:0}
+.case-row .chips .btn{padding:6px 12px}
+.case-ans{color:var(--ink)}
+.acc{display:grid;gap:10px}
+.acc details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.acc summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;gap:10px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::before{content:"+";font-family:var(--mono);color:var(--accent-ink);width:14px}
+.acc details[open] summary::before{content:"−"}
+.acc ul{margin-top:10px}
+.checklist{display:grid;gap:4px}
+.checklist label{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;cursor:pointer;border-bottom:1px solid var(--line)}
+.checklist label:last-child{border-bottom:0}
+.checklist input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok);flex:none}
+.meterbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meterbar div{height:100%;width:0;background:var(--ok);transition:width .3s}
+.cite{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.cite:last-child{border-bottom:0}
+.cite p{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
+.cite a{color:var(--blue)}
+.btn.sm{padding:5px 10px;font-size:13px}
+@media (max-width:560px){.nodes{grid-template-columns:1fr}.link{border-top:0;border-left:3px solid var(--ok);padding:4px 0 4px 8px;text-align:left}.link.cut{border-left:3px dashed var(--bad);border-top:0}}
+
+/* registro, juego y resultado */
+.reg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:end}
+.reg>div:last-child,.reg .err{grid-column:1/-1}
+.field{display:grid;gap:6px;min-width:0}
+.field label{font-size:13px;font-weight:600}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{min-height:140px;resize:vertical;line-height:1.5}
+.err{color:var(--bad);font-weight:600;margin:0}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--paper);font-weight:600}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+.pts .big{font-size:34px}
+.chip-score{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 12px;font-size:13px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-score b{color:var(--accent-ink);font-variant-numeric:tabular-nums}
+@media (max-width:700px){.counter{display:none}.chip-score{max-width:150px}}
+.gamebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gstat{font-family:var(--mono);font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--muted)}
+.gstat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:20px}
+.card{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;font-size:14px;text-align:left;max-width:300px;cursor:grab;box-shadow:0 1px 0 var(--line)}
+.card:hover{border-color:var(--blue)}
+.card.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent)}
+.card.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+table.game td.slot{min-height:64px;height:64px;cursor:pointer;background:var(--bg);border:2px dashed var(--line);color:var(--muted);font-size:13px;transition:background .15s}
+table.game td.slot.target{border-color:var(--accent);background:var(--accent-soft)}
+table.game td.slot.done{border:1px solid var(--ok);background:var(--ok-soft);color:var(--ink);cursor:default;font-size:14px}
+table.game td.slot.flash{background:var(--bad-soft);border-color:var(--bad)}
+.case-row.locked .btn:not(.on){opacity:.5}
+.resgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:16px}
+.resgrid>*{min-width:0}
+@media (max-width:760px){.resgrid{grid-template-columns:1fr}}
+.restotal{display:grid;gap:8px;align-content:start}
+.restbl td:last-child,.restbl th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pill{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--muted)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.mid{background:var(--accent-soft);color:var(--accent-ink)}
+.confirm{border:1px solid var(--bad);background:var(--bad-soft);border-radius:8px;padding:12px;display:grid;gap:8px}
+.wc{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px}
+.acc details .hints{margin-top:10px}
+.acc details .hints summary{font-size:13px;font-weight:600;color:var(--accent-ink)}
+
+/* test y enunciado */
+.enun{font-size:16px}
+table.tpl td.todo{color:var(--muted);font-style:italic;text-align:center}
+.opt{display:flex;gap:12px;align-items:flex-start}
+.opt .lt{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600}
+.opt.picked{border-color:var(--blue);background:var(--blue-soft)}
+.opt.picked .lt{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.opt.right .lt{background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.opt.wrong .lt{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+.qhead{display:flex;justify-content:space-between;gap:8px}
+.qbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.qbar div{height:100%;background:var(--accent)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* ===== terminal (superficie oscura fija en ambos temas) ===== */
+:root{--term-bg:#0D1117;--term-bar:#161B22;--term-line:#262D38;--term-fg:#D7DEE7;--term-p:#6CB6FF;--term-s:#7EE787;--term-n:#F2CC60;--term-e:#FF7B72;--term-m:#8B949E;--term-h:#F0B072}
+.term{background:var(--term-bg);color:var(--term-fg);border-radius:10px;border:1px solid var(--term-line);display:flex;flex-direction:column;min-width:0;overflow:hidden;font-family:var(--mono);font-size:13px;line-height:1.5}
+.term-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--term-bar);border-bottom:1px solid var(--term-line);padding:7px 12px;font-size:12px;color:var(--term-m)}
+.term-bar b{color:var(--term-fg);font-weight:600}
+.term-reset{background:transparent;border:1px solid var(--term-line);color:var(--term-m);border-radius:6px;padding:3px 9px;font-family:var(--mono);font-size:11px}
+.term-reset:hover{color:var(--term-fg);border-color:var(--term-m)}
+.tout{padding:12px 14px;overflow:auto;height:340px;white-space:pre-wrap;word-break:break-word;cursor:text}
+.tl+.tl{margin-top:2px}
+.tin{display:flex;gap:8px;align-items:center;border-top:1px solid var(--term-line);padding:9px 14px}
+.tin .tp{color:var(--term-p);white-space:nowrap}
+.tin input{flex:1;min-width:0;background:transparent;border:0;color:var(--term-fg);font:inherit;padding:2px 0;outline:none}
+.term:focus-within{border-color:var(--term-p)}
+.t-p{color:var(--term-p)} .t-s{color:var(--term-s)} .t-n{color:var(--term-n)} .t-k{color:var(--term-n)} .t-e{color:var(--term-e)} .t-m{color:var(--term-m)} .t-h{color:var(--term-h)}
+.term .cursor{background:var(--term-fg)}
+
+/* diseño de diapositivas con terminal */
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+@media (max-width:860px){.tgrid{grid-template-columns:1fr}}
+.tside{display:grid;gap:10px;min-width:0}
+.cmdcard{display:grid;gap:4px;padding:12px 14px}
+.cmdcard code{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--blue);overflow-wrap:anywhere}
+.cmd{font-family:var(--mono);font-size:12.5px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:7px 10px;text-align:left;cursor:pointer;overflow-wrap:anywhere;max-width:100%}
+.cmd::before{content:"▶ ";color:var(--ok);font-size:10px}
+.cmd:hover{border-color:var(--ok)}
+.cmd.block{white-space:pre;overflow-x:auto;display:block;width:100%;line-height:1.5;padding:10px 12px;overflow-wrap:normal}
+.cmd.warn::before{color:var(--bad)}
+.cmd.warn:hover{border-color:var(--bad)}
+code{font-family:var(--mono);font-size:.92em;background:var(--blue-soft);color:var(--ink);padding:1px 5px;border-radius:4px}
+.cmdcard code,.cmd code{background:none;padding:0}
+.warnbox{border-left-color:var(--bad)}
+
+/* visor de documentos */
+.viewer{display:grid;gap:10px;padding:14px}
+.vhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vcount{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.vdocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.vdoc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;display:grid;gap:2px;background:var(--bg)}
+.vdoc div{display:flex;gap:6px;min-width:0}
+.vk{font-family:var(--mono);color:var(--muted);flex:none}
+.vv{font-weight:500;overflow-wrap:anywhere;min-width:0}
+.vdoc.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{background:var(--accent-soft);border-color:var(--accent)}100%{background:var(--bg)}}
+.vempty{color:var(--muted);font-style:italic;margin:0}
+.vrem{color:var(--bad);font-size:13px;margin:0}
+
+/* mapa de comandos */
+.cmdmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.cm{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 14px;text-align:left;display:grid;gap:6px;align-content:start}
+.cm:hover{border-color:var(--blue)}
+.cm .n{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.cm code{background:none;padding:0;font-weight:600;color:var(--blue);font-size:13px;overflow-wrap:anywhere}
+.crud{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;justify-self:start}
+.crud.C{background:var(--ok-soft);color:var(--ok)} .crud.R{background:var(--blue-soft);color:var(--blue)} .crud.U{background:var(--accent-soft);color:var(--accent-ink)} .crud.D{background:var(--bad-soft);color:var(--bad)} .crud.B{background:var(--line);color:var(--ink)}
+
+/* constructor de consultas */
+.builder{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.gen{background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:12px 14px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.opsref summary{cursor:pointer;font-weight:600;font-size:14px}
+.opsref table{margin-top:8px;min-width:0}
+
+/* laboratorio */
+.labscore{display:flex;justify-content:space-between;align-items:baseline}
+.labscore b{font-family:var(--display);font-size:28px}
+.retos{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:r}
+.retos li{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;font-size:14px}
+.retos li::before{counter-increment:r;content:counter(r);font-family:var(--mono);font-size:12px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.retos li.done{border-color:var(--ok);background:var(--ok-soft)}
+.retos li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.retos .rp{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.retos li.done .rp{color:var(--ok);font-weight:600}
+.retos details{grid-column:2/-1;font-size:13px}
+.retos summary{cursor:pointer;color:var(--accent-ink);font-weight:600;font-size:12px}
+.retos details code{display:block;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab .tout{height:420px}
+
+/* completar */
+.blanks{display:grid;gap:10px}
+.bl{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.bl .desc{font-size:14px;color:var(--muted)}
+.bl .line{font-family:var(--mono);font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;row-gap:6px}
+.bl input{width:auto;min-width:90px;padding:4px 8px;font-family:var(--mono);font-size:14px;border-style:dashed}
+.bl input.ok{border:1px solid var(--ok);background:var(--ok-soft)}
+.bl input.no{border:1px solid var(--bad);background:var(--bad-soft)}
+.bl .fb{font-size:13px;min-height:1em}
+
+/* ordenar */
+.order{display:grid;gap:8px}
+.ord{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:11px 14px;text-align:left;display:flex;gap:12px;align-items:center;font-size:15px}
+.ord .num{flex:none;width:28px;height:28px;border-radius:50%;border:1px dashed var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:13px;font-weight:600}
+.ord.set .num{border-style:solid;background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.ord.ok{border-color:var(--ok);background:var(--ok-soft)} .ord.ok .num{background:var(--ok);border-color:var(--ok)}
+.ord.no{border-color:var(--bad);background:var(--bad-soft)} .ord.no .num{background:var(--bad);border-color:var(--bad)}
+.ord code{background:none;padding:0;color:var(--blue);font-weight:600}
+
+/* chuleta */
+table.sheet{min-width:600px}
+table.sheet td:nth-child(3){font-family:var(--mono);font-size:13px;color:var(--blue);overflow-wrap:anywhere}
+table.sheet td:first-child{font-family:var(--mono);color:var(--muted);width:36px}
+.slide>*{min-width:0;max-width:100%}
+.stage{grid-template-columns:minmax(0,1fr)}.slide{min-width:0}
+
+/* ===== inventario ===== */
+.shelf{display:grid;gap:10px}
+.bins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bin{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:6px;padding:9px 11px;display:grid;gap:2px;background:var(--bg);min-width:0}
+.bin b{font-size:14px;overflow-wrap:anywhere}
+.bin small{color:var(--muted);font-size:12px}
+.bin .code{font-family:var(--mono);font-size:11px;color:var(--accent-ink)}
+.bin.low{border-left-color:var(--bad)}
+.bin.empty{border-style:dashed;border-left-style:dashed;border-left-color:var(--accent);background:transparent}
+
+.routebar{display:flex;gap:4px;flex-wrap:wrap}
+.routebar button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px 10px;text-align:left;display:grid;gap:2px;font-size:13px;min-width:120px;position:relative;overflow:hidden}
+.routebar button b{font-family:var(--mono);font-size:12px;color:var(--blue)}
+.routebar button.on{border-color:var(--accent);background:var(--accent-soft)}
+.routebar button.past{opacity:.6}
+.timerwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media (max-width:760px){.timerwrap{grid-template-columns:1fr}}
+.clock{display:grid;gap:12px;align-content:start}
+.clk{font-family:var(--display);font-size:clamp(64px,12vw,112px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.clk.end{color:var(--bad);animation:blink 1s steps(2) infinite}
+.clk.warn{color:var(--accent-ink)}
+
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:tk}
+.tasks li{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:14px}
+.tasks li::before{counter-increment:tk;content:counter(tk);font-family:var(--mono);font-size:12px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.tasks li.done{border-color:var(--accent);background:var(--accent-soft)}
+.tasks li.done::before{content:"…";background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.tasks li.ok{border-color:var(--ok);background:var(--ok-soft)}
+.tasks li.ok::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.tasks li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.tasks li.warn{border-color:var(--bad);background:var(--bad-soft)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lg.done{background:var(--accent)} .lg.ok{background:var(--ok)}
+
+.conds{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.conds li{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.conds li:last-child{border-bottom:0}
+.conds .ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--line);color:var(--muted)}
+.conds li.ok .ic{background:var(--ok);color:var(--paper)}
+.conds li.bad .ic{background:var(--bad);color:var(--paper)}
+.conds small{display:block;color:var(--muted);font-size:12px}
+.builderbox{padding:12px 14px;display:block}
+.builderbox summary{cursor:pointer;font-weight:600}
+.builderbox[open] summary{margin-bottom:10px}
+.pbform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.pbform input{padding:7px 9px;font-size:14px}
+.builderbox .gen{margin-bottom:8px}
+table.inv{min-width:620px;font-size:13px}
+table.inv td:nth-child(4),table.inv td:nth-child(5){text-align:right;font-variant-numeric:tabular-nums}
+table.inv th:nth-child(4),table.inv th:nth-child(5){text-align:right}
+table.inv tr.flash td{animation:flash 1.6s ease}
+table.inv td.bad{color:var(--bad);font-weight:600}
+table.inv .emptyrow td{color:var(--muted);font-style:italic;text-align:center}
+table.fields{min-width:0}
+
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.checks li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.checks li::before{content:"□";font-family:var(--mono);color:var(--muted)}
+.jsprev{max-height:300px;overflow:auto;white-space:pre;font-size:12px}
+
+.crit{display:grid;gap:10px}
+.critrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) 56px;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);background:var(--paper);border-radius:8px}
+.critrow .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.critrow .bar div{height:100%;background:var(--blue)}
+.critrow b.pct{font-family:var(--display);font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
+.critrow.total{border-color:var(--ink)}
+.critrow small{display:block;color:var(--muted);font-size:12px}
+@media (max-width:560px){.critrow{grid-template-columns:1fr 50px}.critrow .bar{grid-column:1/-1;grid-row:2}}
+
+.rname{font-family:var(--display);font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1.1;min-height:1.1em;color:var(--accent-ink)}
+.rname.spin{opacity:.6}
+.rtask{font-size:17px;border-left:4px solid var(--accent);padding-left:12px}
+.tasks li code,.conds code{overflow-wrap:anywhere}
+.stage{grid-template-columns:minmax(0,1fr)}.slide{min-width:0}.slide>*{min-width:0;max-width:100%}
+/* ===== supermercado ===== */
+.axisbox{display:grid;gap:12px}
+.axctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--accent);width:100%}
+.axis{position:relative;height:118px;margin:4px 14px 0}
+.axis .line{position:absolute;left:0;right:0;top:78px;height:2px;background:var(--line)}
+.axis .band{position:absolute;top:70px;height:18px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:4px}
+.axis .tick{position:absolute;top:84px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.axis .tick::before{content:"";position:absolute;left:50%;top:-8px;width:1px;height:6px;background:var(--muted)}
+.axis .fr{position:absolute;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;transition:all .25s;text-align:center}
+.axis .fr .dot2{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid var(--muted)}
+.axis .fr b{font-size:12px;white-space:nowrap}
+.axis .fr small{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.axis .fr.in .dot2{background:var(--ok);border-color:var(--ok)}
+.axis .fr.in b{color:var(--ok)}
+.axis .fr.out{opacity:.45}
+.checkrow{display:flex;flex-wrap:wrap;gap:8px}
+.checkrow label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-family:var(--mono);font-size:13px;cursor:pointer;background:var(--bg)}
+.checkrow input{width:16px;height:16px;accent-color:var(--blue)}
+.checkrow label:has(input:checked){border-color:var(--blue);background:var(--blue-soft)}
+.sortcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.sc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:2px;background:var(--bg);position:relative;transition:all .25s}
+.sc .pos{position:absolute;top:6px;right:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sc b{font-size:14px}
+.sc small{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sc.skip{opacity:.35;border-style:dashed}
+.sc.cut{opacity:.35;border-style:dotted}
+.sc.show{border-color:var(--ok);background:var(--ok-soft)}
+.sc .why{font-family:var(--mono);font-size:10px;color:var(--bad)}
+.big0{font-size:.8em;background:var(--bad-soft);color:var(--bad)}
+.sheet td:nth-child(2){font-family:var(--mono);font-size:12.5px;color:var(--blue);overflow-wrap:anywhere}
+table.sheet{min-width:0}
+.sheet td:first-child{font-family:var(--body);color:var(--ink);width:auto}
+.cards4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+/* ===== relaciones ===== */
+.twoways{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tw{display:grid;gap:6px;align-content:start;min-width:0}
+.tw small{color:var(--muted);font-size:12px}
+pre.mini{margin:0;background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:10px;font-size:12px;overflow-x:auto}
+.modview{display:grid;gap:12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start}
+.mgrid .cap{margin-bottom:6px}
+.relbox{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.relbox{grid-template-columns:1fr}}
+#relSvg text{fill:var(--ink);font-family:var(--body);font-size:13px}
+#relSvg .bx{fill:var(--bg);stroke:var(--blue);stroke-width:1.5}
+#relSvg .bx2{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+#relSvg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+#relSvg .lb{fill:var(--accent-ink);font-family:var(--mono);font-size:12px;font-weight:600}
+.tree{font-family:var(--mono);font-size:13px;line-height:1.9;padding:14px 16px;overflow-x:auto}
+.tree .k{color:var(--muted)}
+.tree button.leaf{font:inherit;border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:0 6px;cursor:pointer}
+.tree button.leaf:hover{border-color:var(--accent)}
+.tree button.leaf.on{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.tree .s{color:var(--ok)}
+.tree .ind{padding-left:20px}
+.edoc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);font-size:13px;display:grid;gap:4px}
+.edoc h4{margin:0;font-size:14px}
+.edoc .gen2{display:flex;flex-wrap:wrap;gap:4px}
+.edoc .tag{margin:0}
+.edoc .rv{border-left:3px solid var(--accent);padding-left:8px;font-size:12.5px}
+.edoc .rv b{font-family:var(--mono)}
+.edocs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.edoc.flash{animation:flash 1.6s ease}
+.links{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:640px){.links{grid-template-columns:1fr}}
+.lcol{display:grid;gap:8px;align-content:start}
+.lcard{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 12px;text-align:left;display:grid;gap:2px;font-size:14px;transition:all .2s}
+.lcard small{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.lcard .rf{color:var(--accent-ink);font-weight:600}
+.lcard:hover{border-color:var(--blue)}
+.lcard.on{border-color:var(--accent);background:var(--accent-soft)}
+.lcard.hit{border-color:var(--ok);background:var(--ok-soft)}
+.lcard.dim{opacity:.45}
+.steps2{display:grid;gap:6px}
+.steps2>div{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.n2{flex:none;width:22px;height:22px;border-radius:50%;background:var(--blue);color:var(--paper);display:grid;place-items:center;font-family:var(--mono);font-size:12px}
+.nm{display:grid;gap:6px;font-size:13px}
+.nmrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.nmrow:last-child{border-bottom:0}
+.nmrow .mid{font-family:var(--mono);font-size:11px;color:var(--accent-ink);text-align:center;border:1px solid var(--accent);border-radius:999px;padding:2px 8px;background:var(--accent-soft)}
+.nmrow .r{text-align:right}
+.decq{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.decq:last-child{border-bottom:0}
+.decq p{margin:0;font-size:14px}
+.decq .chips .btn{padding:5px 12px;font-size:13px}
+.buckets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bucket{border:2px dashed var(--line);background:var(--paper);border-radius:10px;padding:12px;min-height:140px;text-align:left;display:grid;gap:8px;align-content:start;cursor:pointer}
+.bucket.target{border-color:var(--accent);background:var(--accent-soft)}
+.bucket.shake{animation:shake .4s}
+.bl2{display:grid;gap:6px}
+.bl2 .placed{font-size:13px;border:1px solid var(--ok);background:var(--ok-soft);border-radius:6px;padding:6px 9px}
+@media (max-width:560px){.buckets,.twoways{grid-template-columns:1fr}}
+.model svg .mb rect{fill:var(--blue-soft);stroke:var(--blue);stroke-width:1.5}
+.model svg .mb.o rect{fill:var(--accent-soft);stroke:var(--accent)}
+.model svg .mt{fill:var(--ink);font-family:var(--mono);font-size:15px;font-weight:600}
+.model svg .ms{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.model svg .ml{stroke:var(--muted);stroke-width:1.5;fill:none}
+.model svg .mlb{fill:var(--accent-ink);font-family:var(--mono);font-size:12px;font-weight:700}
+.model svg .mls{fill:var(--blue);font-family:var(--mono);font-size:11px}
+
+/* ===== Compass ===== */
+.shot{margin:0;display:grid;gap:6px;min-width:0;align-content:start}
+.shot img{width:100%;border-radius:8px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(19,35,58,.08);cursor:zoom-in;background:#fff}
+.shot figcaption{font-size:12.5px;color:var(--muted)}
+.lightbox{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.85);display:grid;place-items:center;padding:56px 16px 16px}
+.lightbox img{max-width:min(1200px,100%);max-height:100%;border-radius:8px;background:#fff}
+.lightbox .btn{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px}
+.anat{font-size:14px;line-height:2}
+.anat .p{font:inherit;border:1px dashed transparent;background:none;border-radius:4px;padding:0 3px;cursor:pointer;color:var(--ink)}
+.anat .p:hover,.anat .p.on{border-color:var(--accent);background:var(--accent-soft)}
+.anat .k{color:var(--blue)} .anat .s{color:var(--ok)} .anat .n{color:var(--accent-ink)}
+.nest .lvl{border:2px solid var(--blue);border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--paper)}
+.nest .lvl.col{border-color:var(--accent);background:var(--accent-soft)}
+.nest .lvl.doc{border-color:var(--ok);background:var(--ok-soft);border-width:1px}
+.blocks{display:grid;gap:10px;align-content:start}
+.blk{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:4px;background:var(--paper)}
+.blk p{margin:0;color:var(--muted)}
+.blk .crud{justify-self:start}
+.blk.now{border:2px solid var(--ok)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tool{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px 14px;text-align:left;display:grid;gap:4px;align-content:start}
+.tool b{font-size:16px}
+.tool small{font-family:var(--mono);color:var(--muted);font-size:11.5px}
+.tool.on{border-color:var(--accent);background:var(--accent-soft)}
+.tool.dim{opacity:.45}
+.flowline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.flowline .nd{border:2px solid var(--blue);border-radius:8px;padding:8px 12px;background:var(--paper);display:grid;gap:2px}
+.flowline .nd small{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.flowline .ar{font-family:var(--mono);color:var(--accent-ink);font-size:12px;text-align:center}
+.stepsx{margin:0;padding-left:22px;display:grid;gap:8px}
+.stepsx a{color:var(--blue)}
+.uri{font-family:var(--mono);font-size:14px;background:var(--term-bg);color:var(--term-fg);border-radius:8px;padding:12px;display:flex;flex-wrap:wrap;gap:2px;row-gap:6px}
+.uri button{font:inherit;color:inherit;background:none;border:1px dashed #3b4554;border-radius:4px;padding:2px 3px;cursor:pointer}
+.uri button.on{border-color:var(--term-n);background:rgba(242,204,96,.15)}
+.uri .u1{color:#79C0FF}.uri .u2{color:#7EE787}.uri .u3{color:#FF7B72}.uri .u4{color:#F2CC60}.uri .u5{color:#D2A8FF}
+tr.hl-row td{background:var(--ok-soft)!important}
+.result a{color:var(--blue)}
+.errs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.err2{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:10px 12px;background:var(--paper);display:grid;gap:4px;text-align:left}
+.err2 code{background:var(--bad-soft);color:var(--bad)}
+.err2 .fix{display:none;border-top:1px dashed var(--line);padding-top:6px;color:var(--ink)}
+.err2.open{border-left-color:var(--ok)}
+.err2.open .fix{display:block}
+.err2 small{color:var(--muted)}
+/* simulador */
+.simwrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);gap:14px;align-items:start}
+@media (max-width:900px){.simwrap{grid-template-columns:1fr}}
+.cmpwin{display:grid;grid-template-columns:190px minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper);min-height:420px}
+@media (max-width:640px){.cmpwin{grid-template-columns:1fr}}
+.cside{background:var(--bg);border-right:1px solid var(--line);padding:12px;display:grid;gap:8px;align-content:start}
+.cbrand{font-family:var(--display);font-weight:800;font-size:20px}
+.ctree{display:grid;gap:2px;font-size:13px}
+.ctree .t-db{font-weight:600;padding:3px 4px}
+.ctree .t-db.sys{font-weight:400;color:var(--muted)}
+.ctree button{font:inherit;text-align:left;background:none;border:0;padding:3px 4px 3px 20px;border-radius:4px;cursor:pointer;color:var(--ink)}
+.ctree button.on{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.cmain{padding:12px;display:grid;gap:10px;align-content:start;min-width:0}
+.ccrumb{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.ctabs{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;border-bottom:1px solid var(--line);padding-bottom:6px;color:var(--muted)}
+.ctabs .on{color:var(--ok);font-weight:600;border-bottom:3px solid var(--ok);padding-bottom:4px}
+.cquery{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cquery input{flex:1;min-width:160px;font-family:var(--mono);font-size:13px;padding:7px 9px}
+.cbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;position:relative}
+.cadd{position:relative}
+.cmenu{position:absolute;top:110%;left:0;z-index:5;background:var(--term-bg);border-radius:8px;padding:6px;display:grid;min-width:180px}
+.cmenu button{background:none;border:0;color:#fff;text-align:left;padding:8px 10px;border-radius:6px;font-weight:600;cursor:pointer}
+.cmenu button:hover{background:#262D38}
+.cviews{display:flex;gap:4px}
+.cdlg{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:10px;display:grid;gap:8px}
+.cdlg textarea{font-family:var(--mono);font-size:13px;min-height:120px}
+.cdocs{display:grid;gap:8px}
+.cdoc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:12.5px;position:relative;background:var(--bg)}
+.cdoc .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+.cdoc .acts button{border:1px solid var(--line);background:var(--paper);border-radius:5px;font-size:12px;padding:2px 7px;cursor:pointer}
+.cdoc .row{display:grid;grid-template-columns:minmax(80px,auto) 1fr auto;gap:8px}
+.cdoc .ty{color:var(--muted);font-size:11px}
+.cdoc .fk{color:var(--ink);font-weight:600}
+.cdoc .fv.s{color:var(--ok)} .cdoc .fv.n{color:var(--accent-ink)} .cdoc .fv.o{color:var(--bad)}
+.cdoc pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cdoc.flash{animation:flash 1.6s ease}
+.cdoc .del{border-top:1px dashed var(--bad);margin-top:6px;padding-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-family:var(--body)}
+.cempty{color:var(--muted);font-style:italic;padding:20px;text-align:center;border:1px dashed var(--line);border-radius:8px}
+table.ctbl{font-family:var(--mono);font-size:12px;min-width:520px}
+.uri button{overflow-wrap:anywhere;word-break:break-all;text-align:left}
+.opt{overflow-wrap:anywhere}
+.case-row,.case-row p{overflow-wrap:anywhere;min-width:0}
+.cdoc .row:first-child{margin-right:62px}.cdoc pre{margin-right:62px}
+
+/* ===== SQLite ===== */
+kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--paper)}
+pre.mini2{font-size:12px}
+.mres{display:grid;gap:6px;min-width:0}
+.mres:empty{display:none}
+.mres .tblwrap{max-height:320px;overflow:auto}
+.mres table{font-size:13px;min-width:0}
+.mres td.null{color:var(--muted);font-style:italic}
+.mres td.num{text-align:right;font-variant-numeric:tabular-nums}
+.okmsg{border-left:4px solid var(--ok);background:var(--ok-soft);padding:8px 12px;border-radius:0 6px 6px 0;font-size:14px}
+.errmsg{border-left:4px solid var(--bad);background:var(--bad-soft);padding:8px 12px;border-radius:0 6px 6px 0;font-size:14px;overflow-wrap:anywhere}
+.errmsg code{background:transparent;color:var(--bad);font-weight:600}
+.errmsg small,.okmsg small{display:block;color:var(--ink);margin-top:4px}
+.btn.warnb{border-color:var(--bad);color:var(--bad)}
+.tq{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tq:last-child{border-bottom:0}
+.tq p{margin:0;font-size:14px}
+.tq .chips .btn{padding:4px 10px;font-size:13px;font-family:var(--mono)}
+.tq .fb{font-size:13px}
+.er{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.ent2{border:2px solid var(--blue);border-radius:8px;overflow:hidden;background:var(--paper);font-size:13.5px}
+.ent2 .h{background:var(--blue);color:var(--paper);font-weight:700;padding:6px 10px;text-align:center}
+.ent2 button{display:grid;grid-template-columns:30px 1fr;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:5px 8px;font:inherit;color:inherit;cursor:pointer}
+.ent2 button .k{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent-ink)}
+.ent2 button.on{background:var(--accent-soft)}
+.ent2 button.hl{background:var(--ok-soft)}
+.relbtn{font-family:var(--mono);font-size:12px;border:1px dashed var(--accent);background:var(--paper);border-radius:6px;padding:6px;cursor:pointer;color:var(--accent-ink);text-align:center}
+.relbtn.on{background:var(--accent-soft);border-style:solid}
+.joinviz{display:grid;grid-template-columns:1fr 60px 1fr;gap:0;align-items:start;position:relative}
+.joinviz .col{display:grid;gap:6px}
+.joinviz .jr{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12.5px;background:var(--bg);min-height:42px}
+.joinviz .jr b{font-family:var(--mono);color:var(--accent-ink)}
+.joinviz .jr.nomatch{border-style:dashed;opacity:.6}
+.joinviz svg{grid-column:2;grid-row:1/99;width:100%;height:100%}
+.joinviz svg path{stroke:var(--ok);stroke-width:2;fill:none}
+.joinviz .cap{margin-bottom:2px}
+table.builder2{min-width:720px;font-size:13px}
+table.builder2 input[type=text]{padding:4px 6px;font-size:13px;font-family:var(--mono)}
+table.builder2 select{padding:4px 6px;font-size:13px}
+table.builder2 input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
+table.builder2 td{vertical-align:middle}
+/* simulador */
+.dbw{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+.dbbar{background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dbst{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.dbbody{display:grid;grid-template-columns:230px minmax(0,1fr)}
+@media (max-width:720px){.dbbody{grid-template-columns:1fr}}
+.dbside{border-right:1px solid var(--line);padding:12px;display:grid;gap:6px;align-content:start;background:var(--bg)}
+#schema{font-size:13px;display:grid;gap:4px}
+#schema details{border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:4px 8px}
+#schema summary{cursor:pointer;font-weight:600}
+#schema .colr{font-family:var(--mono);font-size:11.5px;display:flex;gap:6px;justify-content:space-between;padding:1px 0}
+#schema .colr i{font-style:normal;color:var(--muted)}
+#schema .colr b{color:var(--accent-ink);font-size:10px}
+.dbmain{padding:12px;display:grid;gap:10px;align-content:start;min-width:0}
+.dbtab{font:inherit;background:none;border:0;padding:0 0 4px;color:var(--muted);cursor:pointer}
+.dbtab.on{color:var(--ok);font-weight:600;border-bottom:3px solid var(--ok)}
+#ed{font-family:var(--mono);font-size:13.5px;min-height:150px;background:var(--term-bg);color:var(--term-fg);border-color:var(--term-line)}
+.dbmsg{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+#snips .cmd{font-size:11.5px}
+
+/* ===== clase 07 · MySQL ===== */
+:root{--wb-bg:#F4F6F9;--wb-head:#E3E8EF;--wb-sel:#CFE0F6;--wb-ok:#1E7F4F;--wb-warn:#A86A00;--wb-err:#B23A3A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wb-bg:#121B29;--wb-head:#1C2940;--wb-sel:#22406E;--wb-ok:#4FC28A;--wb-warn:#F2B14D;--wb-err:#EE7B7B}}
+:root[data-theme="dark"]{--wb-bg:#121B29;--wb-head:#1C2940;--wb-sel:#22406E;--wb-ok:#4FC28A;--wb-warn:#F2B14D;--wb-err:#EE7B7B}
+.ex{display:grid;gap:8px;min-width:0}
+.ex textarea.gen{min-height:0;border:1px solid var(--line);font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical;width:100%;padding:12px 14px}
+.ex .note{font-size:13px;color:var(--muted)}
+.ex>*,.exout,.exout>*,.vs>*,.vs>div>*{min-width:0}
+.exout{display:grid;gap:8px}
+.outlog{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper);font-family:var(--mono);font-size:12px}
+.outlog .lh{background:var(--wb-head);padding:4px 10px;font-weight:600;color:var(--muted);font-family:var(--body);font-size:12px}
+.outlog .lr{display:grid;grid-template-columns:22px 34px minmax(0,1.4fr) minmax(0,1.6fr) 74px;gap:8px;padding:5px 10px;border-top:1px solid var(--line);align-items:start}
+.outlog .lr span{overflow-wrap:anywhere}
+.outlog .ic{font-weight:700}
+.outlog .lr.ok .ic{color:var(--wb-ok)} .outlog .lr.warn .ic{color:var(--wb-warn)} .outlog .lr.err .ic{color:var(--wb-err)}
+.outlog .lr.err .m{color:var(--wb-err)}
+@media (max-width:640px){.outlog .lr{grid-template-columns:22px minmax(0,1fr)}.outlog .lr .n,.outlog .lr .d{display:none}.outlog .lr .a{grid-column:2}.outlog .lr .m{grid-column:2}}
+.explain{border-left:4px solid var(--wb-err);background:var(--bad-soft);padding:8px 12px;border-radius:6px;font-size:14px}
+.rgrid table.cmp td,.rgrid table.cmp th{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.rgrid td.nul{color:var(--muted);font-style:italic}
+.rgrid td.chg{background:var(--accent-soft)!important;font-weight:600}
+.rtabs{display:flex;gap:4px;flex-wrap:wrap}
+.rtabs button{border:1px solid var(--line);background:var(--paper);border-radius:6px 6px 0 0;padding:3px 10px;font-size:12px;font-family:var(--mono)}
+.rtabs button.on{background:var(--wb-sel);border-color:var(--blue)}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:700px){.ba{grid-template-columns:1fr}}
+.prep{font-family:var(--mono);font-size:11.5px;color:var(--blue);background:var(--blue-soft);border-radius:6px;padding:4px 8px}
+/* workbench */
+.wb{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--wb-bg);box-shadow:0 10px 30px rgba(19,35,58,.10)}
+.wbbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--wb-head);font-size:13px}
+.wbbar b{font-family:var(--display)}
+.wbbar .sp{flex:1}
+.wbbody{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:420px}
+@media (max-width:760px){.wbbody{grid-template-columns:minmax(0,1fr)}.wbnav{border-right:0;border-bottom:1px solid var(--line)}}
+.wbnav{border-right:1px solid var(--line);padding:10px;font-size:13px;display:grid;gap:4px;align-content:start;background:var(--paper)}
+.wbnav details{margin-left:8px}
+.wbnav summary{cursor:pointer}
+.wbnav .colr{display:flex;justify-content:space-between;gap:6px;font-family:var(--mono);font-size:11.5px;padding-left:14px}
+.wbnav .colr i{color:var(--muted);font-style:normal}
+.wbmain{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;min-width:0;align-content:start}
+.wbmain>*{min-width:0}
+.wbmain .cmd,.chips .cmd{white-space:normal;max-width:100%}
+.ex{grid-template-columns:minmax(0,1fr)}
+.wbtools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wbtools label{font-size:12px;display:flex;gap:5px;align-items:center;color:var(--muted);white-space:nowrap}
+#ed{width:100%;min-height:170px;font-family:var(--mono);font-size:13px;line-height:1.55;background:var(--term-bg,#0E1726);color:var(--term-fg,#E6ECF4);border-radius:8px;padding:10px 12px;border:1px solid var(--line);resize:vertical}
+/* script analyzer */
+.scan{font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;max-height:430px;overflow:auto}
+.scan .cm{color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(85,101,122,.08) 6px 12px)}
+.scan .run{background:var(--ok-soft);color:var(--ink);border-radius:3px}
+.scan .bad{background:var(--bad-soft);color:var(--bad);font-weight:700;outline:2px solid var(--bad);border-radius:3px}
+.scan .stop{opacity:.55}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+.legend2 span{display:inline-flex;gap:6px;align-items:center}
+.legend2 i{width:16px;height:12px;border-radius:3px;display:inline-block}
+/* labs */
+.lab2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.lab2 div{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:2px;min-width:0}
+.lab2 code{font-size:12px;color:var(--muted)}
+.lab2 b{font-family:var(--mono);font-size:18px;overflow-wrap:anywhere}
+.cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cs .srvbox{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;display:grid;gap:4px}
+.cs .srvbox.on{border:2px solid var(--accent);background:var(--accent-soft)}
+.cs .srvbox b{font-family:var(--display);font-size:18px}
+.cs .srvbox small{color:var(--muted)}
+.model7 svg{width:100%;height:auto;max-width:760px}
+.model7 .bx{fill:var(--paper);stroke:var(--blue);stroke-width:2}
+.model7 .hd{fill:var(--blue)}
+.model7 .ht{fill:var(--paper);font-family:var(--mono);font-weight:600;font-size:14px}
+.model7 .tx{fill:var(--ink);font-family:var(--mono);font-size:12.5px}
+.model7 .pk{fill:var(--accent-ink);font-family:var(--mono);font-size:10px;font-weight:700}
+.model7 .ln{stroke:var(--ink);stroke-width:1.6;fill:none}
+.model7 .lb{fill:var(--accent-ink);font-family:var(--mono);font-size:13px;font-weight:700}
+.pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pager button.on{background:var(--blue);color:var(--paper);border-color:var(--blue)}
+
+/* ===== clase 08 · Python + MySQL ===== */
+:root{
+  --c:#1E7F4F;--c-soft:#E3F2EA;--r:#2856A8;--r-soft:#DCE7F7;--u:#B86A0F;--u-soft:#FBEEDC;--d:#B23A3A;--d-soft:#F7E4E4;
+  --py-kw:#7A3FB0;--py-st:#1E7F4F;--py-cm:#7A8797;--py-nu:#B86A0F;--py-fn:#2856A8;--py-bi:#B23A3A;--code-bg:#F7F9FC;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --c:#4FC28A;--c-soft:#183A2C;--r:#7FA8EE;--r-soft:#1F3254;--u:#F2A13D;--u-soft:#3A2C17;--d:#EE7B7B;--d-soft:#3E2124;
+  --py-kw:#C59BF2;--py-st:#7FD8A6;--py-cm:#8796A8;--py-nu:#F2B66B;--py-fn:#8DB5F5;--py-bi:#F59A9A;--code-bg:#111B2B}}
+:root[data-theme="dark"]{
+  --c:#4FC28A;--c-soft:#183A2C;--r:#7FA8EE;--r-soft:#1F3254;--u:#F2A13D;--u-soft:#3A2C17;--d:#EE7B7B;--d-soft:#3E2124;
+  --py-kw:#C59BF2;--py-st:#7FD8A6;--py-cm:#8796A8;--py-nu:#F2B66B;--py-fn:#8DB5F5;--py-bi:#F59A9A;--code-bg:#111B2B}
+/* código Python */
+.pycode{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:13px;line-height:1.6;overflow-x:auto;padding:10px 0;margin:0;min-width:0}
+.pycode .ln{display:block;padding:0 14px 0 0;white-space:pre;border-left:4px solid transparent}
+.pycode .ln::before{content:attr(data-n);display:inline-block;width:34px;text-align:right;margin-right:12px;color:var(--py-cm);opacity:.6}
+.pycode .ln.click{cursor:pointer}
+.pycode .ln.click:hover{background:rgba(40,86,168,.07)}
+.pycode .ln.on{background:var(--accent-soft);border-left-color:var(--accent)}
+.pycode .ln.hl-c{border-left-color:var(--c);background:var(--c-soft)}
+.pycode .ln.hl-r{border-left-color:var(--r);background:var(--r-soft)}
+.pycode .ln.hl-u{border-left-color:var(--u);background:var(--u-soft)}
+.pycode .ln.hl-d{border-left-color:var(--d);background:var(--d-soft)}
+.kw{color:var(--py-kw);font-weight:600}.stt{color:var(--py-st)}.cmt{color:var(--py-cm);font-style:italic}.nu{color:var(--py-nu)}.fn{color:var(--py-fn)}.bi{color:var(--py-bi)}
+.sqlk{color:var(--py-fn);font-weight:700}
+/* terminal (siempre oscura, como la consola real) */
+.term2{background:#0C1320;color:#D9E2EE;border-radius:10px;font-family:var(--mono);font-size:13px;line-height:1.55;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:60px;max-height:420px;overflow:auto;border:1px solid #22324A}
+.term2 .pr{color:#7FD8A6}.term2 .er{color:#F59A9A}.term2 .dim{color:#8796A8}.term2 .in{color:#F2C46B}.term2 .ok{color:#7FD8A6;font-weight:600}
+.termbar{display:flex;gap:6px;align-items:center;background:#162236;color:#B7C4D6;border-radius:10px 10px 0 0;padding:6px 12px;font-family:var(--mono);font-size:12px;border:1px solid #22324A;border-bottom:0}
+.termbar i{width:10px;height:10px;border-radius:50%;display:inline-block;background:#F2665E}.termbar i:nth-child(2){background:#F5BE4F}.termbar i:nth-child(3){background:#58C25B}
+.termbar+.term2{border-radius:0 0 10px 10px}
+.terminput{display:flex;gap:8px;align-items:center;background:#0C1320;border:1px solid #22324A;border-top:0;border-radius:0 0 10px 10px;padding:6px 12px}
+.terminput span{color:#F2C46B;font-family:var(--mono);font-size:13px}
+.terminput input{flex:1;background:transparent;border:0;color:#F2C46B;font-family:var(--mono);font-size:13px;min-width:0}
+.terminput input:focus-visible{outline:none}
+.term2.withinput{border-radius:0;max-height:380px}
+/* CRUD */
+.crud4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:720px){.crud4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cc{border-radius:12px;padding:16px;text-align:left;display:grid;gap:6px;align-content:start;border:2px solid transparent;background:var(--paper)}
+.cc .L{font-family:var(--display);font-size:46px;font-weight:800;line-height:1}
+.cc small{font-family:var(--mono);font-size:11.5px}
+.cc.C{border-color:var(--c);background:var(--c-soft)}.cc.C .L,.cc.C small{color:var(--c)}
+.cc.R{border-color:var(--r);background:var(--r-soft)}.cc.R .L,.cc.R small{color:var(--r)}
+.cc.U{border-color:var(--u);background:var(--u-soft)}.cc.U .L,.cc.U small{color:var(--u)}
+.cc.D{border-color:var(--d);background:var(--d-soft)}.cc.D .L,.cc.D small{color:var(--d)}
+.cc.on{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+.tagc{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.tagc.C{background:var(--c-soft);color:var(--c)}.tagc.R{background:var(--r-soft);color:var(--r)}.tagc.U{background:var(--u-soft);color:var(--u)}.tagc.D{background:var(--d-soft);color:var(--d)}
+.eyebrow.C{color:var(--c)}.eyebrow.R{color:var(--r)}.eyebrow.U{color:var(--u)}.eyebrow.D{color:var(--d)}
+h2 .C{color:var(--c)}h2 .R{color:var(--r)}h2 .U{color:var(--u)}h2 .D{color:var(--d)}
+.slide.sC{border-top:6px solid var(--c);padding-top:14px}.slide.sR{border-top:6px solid var(--r);padding-top:14px}.slide.sU{border-top:6px solid var(--u);padding-top:14px}.slide.sD{border-top:6px solid var(--d);padding-top:14px}
+.explain2{border-left:4px solid var(--accent);background:var(--paper);border-radius:0 8px 8px 0;padding:10px 14px;min-height:3em}
+.explain2 b{font-family:var(--mono)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:720px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fnode{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;display:grid;gap:4px;position:relative}
+.fnode b{font-family:var(--display);font-size:17px}
+.fnode small{color:var(--muted);font-family:var(--mono);font-size:11.5px}
+.fnode.on{border:2px solid var(--accent);background:var(--accent-soft)}
+.fnode .ico{font-size:24px}
+.packet{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c),var(--r),var(--u),var(--d));background-size:300% 100%;animation:pk 3s linear infinite}
+@keyframes pk{to{background-position:-300% 0}}
+.form4{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.form4 input,.form4 select{font-size:15px}
+.simcols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.simcols{grid-template-columns:minmax(0,1fr)}}
+.simcols>*{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.simcols>*>*,.vs2>*>*{min-width:0}
+.form4 input,.form4 select{width:100%;min-width:0}
+.btn.bC{background:var(--c);border-color:var(--c);color:var(--paper)}.btn.bR{background:var(--r);border-color:var(--r);color:var(--paper)}
+.btn.bU{background:var(--u);border-color:var(--u);color:var(--paper)}.btn.bD{background:var(--d);border-color:var(--d);color:var(--paper)}
+.rgrid tr.newrow td{background:var(--c-soft)!important;font-weight:600}
+.rgrid tr.updrow td{background:var(--u-soft)!important;font-weight:600}
+.rgrid tr.delrow td{background:var(--d-soft)!important;text-decoration:line-through;color:var(--d)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.cheat td code{font-size:12.5px}
+.cheat td:first-child{font-weight:700}
+.copyrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pyval{font-family:var(--mono);font-size:12.5px}
+.vs2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.vs2{grid-template-columns:minmax(0,1fr)}}
+.vs2>*{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start}
+.badge-bad{border:2px solid var(--d);border-radius:10px;padding:10px;background:var(--d-soft)}
+.badge-ok{border:2px solid var(--c);border-radius:10px;padding:10px;background:var(--c-soft)}
+.steps4{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:760px){.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.steps4 button{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px;text-align:left;display:grid;gap:4px}
+.steps4 button b{font-family:var(--display);font-size:26px;color:var(--accent-ink);line-height:1}
+.steps4 button code{font-size:12px}
+.steps4 button.on{border:2px solid var(--accent);background:var(--accent-soft)}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="deck">
+<main class="stage" id="stage">
+
+<!-- 1 -->
+<section class="slide" data-title="Portada">
+  <div style="display:grid;gap:18px">
+    <span class="eyebrow">Clase 08 · Bases de datos relacionales · Programación</span>
+    <h1 style="font-size:clamp(42px,8vw,92px)">Python + <span class="hl">MySQL</span></h1>
+    <p class="lead">Conectamos un programa de Python a la base <code>tienda_db</code> y hacemos las cuatro operaciones con los datos: <b style="color:var(--c)">Crear</b>, <b style="color:var(--r)">Leer</b>, <b style="color:var(--u)">Actualizar</b> y <b style="color:var(--d)">Eliminar</b>. Cada paso tiene su código, su explicación y una consola simulada para probarlo.</p>
+    <div class="crud4" id="crudCover"></div>
+    <div class="chips">
+      <span class="meta"><span class="cap" style="margin:0">Lenguaje</span><b>Python 3</b></span>
+      <span class="meta"><span class="cap" style="margin:0">Librería</span><b class="mono">mysql-connector-python</b></span>
+      <span class="meta"><span class="cap" style="margin:0">Base de datos</span><b class="mono">tienda_db</b></span>
+      <span class="meta"><span class="cap" style="margin:0">Al final</span><b>Programa completo + quiz</b></span>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="Cómo se comunican">
+  <span class="eyebrow">El panorama</span>
+  <h2>¿Cómo habla Python con MySQL?</h2>
+  <p class="lead">Python no sabe hablar con MySQL por sí solo. Necesita una <b>librería conectora</b> que lleva las instrucciones SQL al servidor y trae las respuestas. Toque cada pieza:</p>
+  <div class="flow" id="flow"></div>
+  <div class="packet" aria-hidden="true"></div>
+  <div class="explain2" id="flowTxt"></div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="Instalar la librería">
+  <span class="eyebrow">Paso 0 · Una sola vez por computador</span>
+  <h2>Instalar <code>mysql-connector-python</code></h2>
+  <div class="vs2">
+    <div>
+      <p>Abra la terminal (CMD o PowerShell en Windows, o la terminal de VS Code) y escriba:</p>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">Terminal</span></div>
+      <div class="term2" id="pipTerm"><span class="pr">&gt;</span> pip install mysql-connector-python</div>
+      <div class="copyrow"><button class="btn sm primary" id="pipRun">▶ Simular la instalación</button><button class="btn sm" data-copy="pip install mysql-connector-python">Copiar comando</button></div>
+    </div>
+    <div>
+      <div class="result"><b>Se instala</b> como <code>mysql-connector-python</code>, pero <b>se importa</b> como <code>import mysql.connector</code>. No instale el paquete que se llama solo <code>mysql</code>: es otro.</div>
+      <div class="result warnbox"><b>Si sale</b> <code>ModuleNotFoundError: No module named 'mysql'</code>, la librería quedó en otro Python. Instálela con el mismo intérprete que ejecuta el programa: <code>python -m pip install mysql-connector-python</code>. En VS Code revise el intérprete elegido, abajo a la derecha.</div>
+      <div class="result"><b>Para comprobar</b> que quedó bien:<br><code>python -c "import mysql.connector; print(mysql.connector.__version__)"</code></div>
+      <div class="result">Además, el <b>servidor MySQL</b> debe estar encendido (MySQL Workbench o XAMPP). La librería solo es el puente.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="La base de datos">
+  <span class="eyebrow">Paso 1 · En MySQL Workbench</span>
+  <h2>Crear <code>tienda_db</code> con su relación</h2>
+  <div class="vs2">
+    <div>
+      <p>Ejecute este script en Workbench antes de correr el programa. Las tablas se crean sin relación y la relación se agrega aparte con <code>ALTER TABLE</code>.</p>
+      <pre class="pycode" id="sqlSetup"></pre>
+      <div class="copyrow"><button class="btn sm" id="copySetup">Copiar script SQL</button></div>
+    </div>
+    <div>
+      <div class="panel model7"><svg viewBox="0 0 520 210" role="img" aria-label="categorias 1 a muchos productos">
+        <rect class="bx" x="10" y="20" width="200" height="110" rx="6"/><path class="hd" d="M10 26a6 6 0 0 1 6-6h188a6 6 0 0 1 6 6v20H10z"/><text class="ht" x="110" y="38" text-anchor="middle">categorias</text>
+        <text class="pk" x="18" y="66">PK</text><text class="tx" x="42" y="66" text-decoration="underline">id_categorias</text><text class="tx" x="42" y="90">nombre</text><text class="tx" x="42" y="114">descripcion</text>
+        <rect class="bx" x="310" y="20" width="200" height="160" rx="6"/><path class="hd" d="M310 26a6 6 0 0 1 6-6h188a6 6 0 0 1 6 6v20H310z"/><text class="ht" x="410" y="38" text-anchor="middle">productos</text>
+        <text class="pk" x="318" y="66">PK</text><text class="tx" x="342" y="66" text-decoration="underline">id_productos</text><text class="tx" x="342" y="90">nombre</text><text class="tx" x="342" y="114">valor</text><text class="tx" x="342" y="138">stock</text>
+        <text class="pk" x="318" y="162">FK</text><text class="tx" x="342" y="162">id_categorias</text>
+        <path class="ln" d="M210 62 H260 V158 H310"/><line class="ln" x1="220" y1="55" x2="220" y2="69"/><line class="ln" x1="226" y1="55" x2="226" y2="69"/>
+        <line class="ln" x1="296" y1="158" x2="310" y2="151"/><line class="ln" x1="296" y1="158" x2="310" y2="158"/><line class="ln" x1="296" y1="158" x2="310" y2="165"/>
+        <text class="lb" x="232" y="55">1</text><text class="lb" x="282" y="152">N</text></svg></div>
+      <div class="result">Una categoría tiene muchos productos. La clave foránea <code>id_categorias</code> está en <b>productos</b>.</div>
+      <div class="result">El simulador de esta clase ya tiene la base creada con estos mismos datos. Si la estropea, use el botón <b>↺ Datos</b> de cualquier simulación.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="La conexión">
+  <span class="eyebrow">Paso 2 · El primer programa</span>
+  <h2>Conectarse a la base de datos</h2>
+  <div class="vs2">
+    <div>
+      <pre class="pycode" id="conCode"></pre>
+      <div class="explain2" id="conTxt">Toque una línea del código para ver qué hace.</div>
+    </div>
+    <div>
+      <div class="cap">Simule lo que pasa al ejecutarlo</div>
+      <div class="chips" id="conCases"></div>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">python conexion.py</span></div>
+      <div class="term2" id="conOut"></div>
+      <div class="explain2" id="conWhy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="El cursor">
+  <span class="eyebrow">El patrón que se repite siempre</span>
+  <h2>Los 5 pasos de toda operación</h2>
+  <div class="steps4" id="steps5"></div>
+  <div class="vs2">
+    <pre class="pycode" id="patCode"></pre>
+    <div>
+      <div class="explain2" id="patTxt"></div>
+      <div class="tblwrap panel" style="padding:0"><table class="cmp"><thead><tr><th>Operación</th><th>Después de <code>execute()</code></th><th>¿<code>commit()</code>?</th></tr></thead><tbody>
+        <tr><td><span class="tagc C">C · INSERT</span></td><td><code>cursor.lastrowid</code></td><td><b style="color:var(--c)">Sí</b></td></tr>
+        <tr><td><span class="tagc R">R · SELECT</span></td><td><code>fetchall()</code> / <code>fetchone()</code></td><td>No</td></tr>
+        <tr><td><span class="tagc U">U · UPDATE</span></td><td><code>cursor.rowcount</code></td><td><b style="color:var(--u)">Sí</b></td></tr>
+        <tr><td><span class="tagc D">D · DELETE</span></td><td><code>cursor.rowcount</code></td><td><b style="color:var(--d)">Sí</b></td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-title="Qué es el CRUD">
+  <span class="eyebrow">Las cuatro operaciones</span>
+  <h2>CRUD: <span class="C" style="color:var(--c)">C</span><span style="color:var(--r)">R</span><span style="color:var(--u)">U</span><span style="color:var(--d)">D</span></h2>
+  <p class="lead">Casi todos los programas que guardan información hacen estas cuatro cosas. Cada una tiene su instrucción SQL y su forma en Python. En las siguientes diapositivas, cada color marca una operación.</p>
+  <div class="crud4" id="crud4"></div>
+  <div class="vs2"><pre class="pycode" id="crudCode"></pre><div class="explain2" id="crudTxt"></div></div>
+</section>
+
+<!-- 8 C -->
+<section class="slide sC" data-title="C · Insertar">
+  <span class="eyebrow C">C · Create · Crear</span>
+  <h2>Insertar un producto con <span class="C">INSERT</span></h2>
+  <div class="simcols">
+    <div>
+      <pre class="pycode" id="cCode"></pre>
+      <div class="explain2"><b>%s</b> es un espacio reservado: Python pone ahí cada valor de la tupla <code>datos</code>, en orden. <b>commit()</b> guarda el cambio de verdad. <b>lastrowid</b> devuelve el id que le dio <code>AUTO_INCREMENT</code>.</div>
+    </div>
+    <div>
+      <div class="cap">Pruébelo · cambie los datos y ejecute</div>
+      <div class="form4">
+        <div class="field"><label for="cNom">nombre</label><input id="cNom" value="Cargador USB-C" autocomplete="off"></div>
+        <div class="field"><label for="cVal">valor</label><input id="cVal" value="45000" autocomplete="off"></div>
+        <div class="field"><label for="cSto">stock</label><input id="cSto" value="20" autocomplete="off"></div>
+        <div class="field"><label for="cCat">id_categorias</label><select id="cCat"></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="cNoCommit"> Olvidar el <code>commit()</code></label>
+      <div class="copyrow"><button class="btn bC" id="cRun">▶ Ejecutar en Python</button><button class="btn sm" data-reset>↺ Datos</button></div>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">python insertar.py</span></div>
+      <div class="term2" id="cOut"></div>
+      <div id="cTbl"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide sC" data-title="¿Por qué %s?">
+  <span class="eyebrow C">Seguridad · Inyección SQL</span>
+  <h2>Nunca pegue el texto del usuario en el SQL</h2>
+  <p class="lead">Si el SQL se arma uniendo textos (con <code>f"..."</code> o <code>+</code>), un usuario malintencionado puede escribir SQL dentro del dato y cambiar la consulta. Con <code>%s</code> el conector trata lo que escribió como un dato y nunca como código.</p>
+  <div class="field"><label for="injIn">Lo que el usuario escribe en "Buscar producto"</label><input id="injIn" class="mono" value="x' OR '1'='1" autocomplete="off"></div>
+  <div class="chips"><button class="cmd" data-inj="Mouse">Mouse</button><button class="cmd" data-inj="x' OR '1'='1">x' OR '1'='1</button><button class="cmd" data-inj="' OR 1=1 -- ">' OR 1=1 -- </button></div>
+  <div class="vs2">
+    <div class="badge-bad">
+      <b style="color:var(--d)">✖ Peligroso: f-string</b>
+      <pre class="pycode" id="injBadCode"></pre>
+      <div class="cap">SQL que llega a MySQL</div><pre class="pycode" id="injBadSql"></pre>
+      <div id="injBadRes"></div>
+    </div>
+    <div class="badge-ok">
+      <b style="color:var(--c)">✔ Seguro: %s</b>
+      <pre class="pycode" id="injOkCode"></pre>
+      <div class="cap">Valor que recibe MySQL (como dato)</div><pre class="pycode" id="injOkSql"></pre>
+      <div id="injOkRes"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 R -->
+<section class="slide sR" data-title="R · Consultar">
+  <span class="eyebrow R">R · Read · Leer</span>
+  <h2>Consultar con <span class="R">SELECT</span></h2>
+  <div class="tabs" id="rTabs"></div>
+  <div class="simcols">
+    <div><pre class="pycode" id="rCode"></pre><div class="explain2" id="rTxt"></div></div>
+    <div>
+      <div class="field" id="rParamBox"><label for="rParam">Texto a buscar (%s)</label><input id="rParam" value="USB" autocomplete="off"></div>
+      <div class="copyrow"><button class="btn bR" id="rRun">▶ Ejecutar en Python</button></div>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">python consultar.py</span></div>
+      <div class="term2" id="rOut"></div>
+      <p class="hint" style="display:block">Note que los valores <code>DECIMAL</code> llegan a Python como <code>Decimal('45000.000')</code>: un número exacto. Para mostrarlo bonito use <code>f"{valor:,.0f}"</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 U -->
+<section class="slide sU" data-title="U · Actualizar">
+  <span class="eyebrow U">U · Update · Actualizar</span>
+  <h2>Modificar con <span class="U">UPDATE</span></h2>
+  <div class="simcols">
+    <div>
+      <pre class="pycode" id="uCode"></pre>
+      <div class="explain2"><b>rowcount</b> dice cuántas filas cambió el UPDATE. Si es 0, ningún producto tenía ese id, y así se le avisa al usuario. Sin <code>WHERE</code> se cambiarían <b>todos</b> los productos.</div>
+    </div>
+    <div>
+      <div class="form4">
+        <div class="field"><label for="uId">id_productos</label><select id="uId"></select></div>
+        <div class="field"><label for="uVal">nuevo valor</label><input id="uVal" value="95000" autocomplete="off"></div>
+        <div class="field"><label for="uSto">nuevo stock</label><input id="uSto" value="12" autocomplete="off"></div>
+      </div>
+      <div class="copyrow"><button class="btn bU" id="uRun">▶ Ejecutar en Python</button><button class="btn sm" id="uBad">Probar con id 999</button><button class="btn sm" data-reset>↺ Datos</button></div>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">python actualizar.py</span></div>
+      <div class="term2" id="uOut"></div>
+      <div id="uTbl"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 D -->
+<section class="slide sD" data-title="D · Eliminar">
+  <span class="eyebrow D">D · Delete · Eliminar</span>
+  <h2>Borrar con <span class="D">DELETE</span></h2>
+  <div class="simcols">
+    <div>
+      <pre class="pycode" id="dCode"></pre>
+      <div class="explain2">Antes de borrar se <b>pide confirmación</b>: un DELETE no se puede deshacer después del <code>commit()</code>. El <code>try / except</code> atrapa el error de clave foránea (1451) al borrar una categoría que todavía tiene productos.</div>
+    </div>
+    <div>
+      <div class="tabs" id="dTabs"><button class="btn sm on" data-t="p">Eliminar producto</button><button class="btn sm" data-t="c">Eliminar categoría</button></div>
+      <div class="form4">
+        <div class="field"><label for="dId" id="dLbl">id_productos</label><select id="dId"></select></div>
+        <div class="field"><label for="dOk">¿Seguro? (s/n)</label><select id="dOk"><option>s</option><option>n</option></select></div>
+      </div>
+      <div class="copyrow"><button class="btn bD" id="dRun">▶ Ejecutar en Python</button><button class="btn sm" data-reset>↺ Datos</button></div>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">python eliminar.py</span></div>
+      <div class="term2" id="dOut"></div>
+      <div id="dTbl"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="commit y rollback">
+  <span class="eyebrow">Transacciones</span>
+  <h2>commit() guarda, rollback() deshace</h2>
+  <div class="simcols">
+    <div>
+      <pre class="pycode" id="txCode"></pre>
+      <div class="explain2">El conector de Python trabaja <b>dentro de una transacción</b>: los cambios quedan pendientes hasta el <code>commit()</code>. Si algo falla en medio, <code>rollback()</code> deshace todo lo pendiente y la base queda como estaba. Es "todo o nada".</div>
+    </div>
+    <div>
+      <div class="cap">Se insertan dos productos. El segundo usa una categoría que no existe (99).</div>
+      <div class="copyrow"><button class="btn primary" id="txRun">▶ Con rollback (correcto)</button><button class="btn" id="txRun2">▶ Con commit después de cada uno</button><button class="btn sm" data-reset>↺ Datos</button></div>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">python transaccion.py</span></div>
+      <div class="term2" id="txOut"></div>
+      <div id="txTbl"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="El código completo">
+  <span class="eyebrow">Para copiar y llevar</span>
+  <h2>Los programas completos</h2>
+  <div class="tabs" id="fullTabs"></div>
+  <div class="explain2" id="fullTxt"></div>
+  <pre class="pycode" id="fullCode" style="max-height:520px"></pre>
+  <div class="copyrow"><button class="btn primary sm" id="fullCopy">Copiar código</button><button class="btn sm" id="fullDl">Descargar .py</button></div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-title="Consola simulada">
+  <span class="eyebrow">Simulador · tienda.py</span>
+  <h2>Ejecute el programa completo</h2>
+  <p class="lead">Esta consola imita <code>python tienda.py</code> conectado a <code>tienda_db</code>. Escriba el número de la opción y pulse <kbd>Enter</kbd>. A la derecha verá cada instrucción SQL que Python envía a MySQL.</p>
+  <div class="simcols">
+    <div>
+      <div class="termbar"><i></i><i></i><i></i><span style="margin-left:8px">python tienda.py</span></div>
+      <div class="term2 withinput" id="shOut" aria-live="polite"></div>
+      <div class="terminput"><span id="shPrompt">&gt;</span><input id="shIn" autocomplete="off" spellcheck="false" aria-label="Escriba en la consola"></div>
+      <div class="copyrow"><button class="btn sm" id="shRestart">↺ Reiniciar programa</button><button class="btn sm" data-reset>↺ Datos</button></div>
+    </div>
+    <div>
+      <div class="cap">SQL que envió Python</div>
+      <div id="shSql" class="outlog"><div class="lh">cursor.execute(...)</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-title="Errores comunes">
+  <span class="eyebrow">Para evitar problemas</span>
+  <h2>Errores comunes en Python + MySQL</h2>
+  <div class="errs" id="errs"></div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-title="Quiz">
+  <span class="eyebrow">Evaluación · 10 preguntas</span>
+  <h2>Quiz: Python + MySQL</h2>
+  <div class="panel q" id="quiz"></div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-title="Resumen">
+  <span class="eyebrow">Para repasar</span>
+  <h2>Resumen de la clase</h2>
+  <div class="tblwrap panel" style="padding:0"><table class="cmp cheat"><thead><tr><th>Operación</th><th>SQL</th><th>Python</th><th>commit</th><th>Resultado</th></tr></thead><tbody>
+    <tr><td style="color:var(--c)">C · Crear</td><td><code>INSERT INTO … VALUES (%s, …)</code></td><td><code>cursor.execute(sql, datos)</code></td><td>Sí</td><td><code>cursor.lastrowid</code></td></tr>
+    <tr><td style="color:var(--r)">R · Leer</td><td><code>SELECT … FROM … WHERE … %s</code></td><td><code>cursor.execute(sql, (valor,))</code></td><td>No</td><td><code>fetchall()</code>, <code>fetchone()</code></td></tr>
+    <tr><td style="color:var(--u)">U · Actualizar</td><td><code>UPDATE … SET … WHERE id = %s</code></td><td><code>cursor.execute(sql, datos)</code></td><td>Sí</td><td><code>cursor.rowcount</code></td></tr>
+    <tr><td style="color:var(--d)">D · Eliminar</td><td><code>DELETE FROM … WHERE id = %s</code></td><td><code>cursor.execute(sql, (id,))</code></td><td>Sí</td><td><code>cursor.rowcount</code></td></tr>
+  </tbody></table></div>
+  <div class="vs2">
+    <div class="result"><b>Siempre:</b> conectar → cursor → execute con <code>%s</code> → commit (si cambia datos) → cerrar cursor y conexión en el <code>finally</code>.</div>
+    <div class="result"><b>Un solo dato</b> también va en tupla, con coma: <code>(id,)</code>. Sin la coma, <code>(id)</code> es solo un número entre paréntesis.</div>
+  </div>
+  <div class="panel"><div class="cap">Documentación oficial</div>
+    <div class="cite"><p>MySQL Connector/Python: guía para desarrolladores</p><a class="btn sm" href="https://dev.mysql.com/doc/connector-python/en/" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="cite"><p>Insertar datos con Connector/Python</p><a class="btn sm" href="https://dev.mysql.com/doc/connector-python/en/connector-python-example-cursor-transaction.html" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="cite"><p>Consultar datos con Connector/Python</p><a class="btn sm" href="https://dev.mysql.com/doc/connector-python/en/connector-python-example-cursor-select.html" target="_blank" rel="noopener">Abrir</a></div>
+  </div>
+  <p class="hint" style="display:block">Las consolas de esta clase son simulaciones: reproducen lo que imprime Python con el conector y lo que responde MySQL 8, pero no ejecutan Python de verdad. Para practicar en serio, copie el código y ejecútelo en su computador.</p>
+</section>
+
+</main>
+<nav class="bar" aria-label="Navegación">
+  <button class="btn" id="prev" aria-label="Anterior">←</button>
+  <div class="dots" id="dots"></div>
+  <div class="navgrp">
+    <span class="counter" id="counter"></span>
+    <button class="btn pdfbtn" id="pdfBtn" hidden aria-label="Descargar PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="lbl">Descargar PDF</span></button>
+    <button class="btn" id="next" aria-label="Siguiente">→</button>
+  </div>
+</nav>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const slides=$$('.slide'); let cur=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let toastT;function toast(m,keep){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);if(!keep)toastT=setTimeout(()=>t.hidden=true,3200)}
+
+/* ================= navegación ================= */
+slides.forEach((s,i)=>{const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label',(i+1)+'. '+s.dataset.title);b.onclick=()=>go(i);$('#dots').appendChild(b)});
+function go(i){cur=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,j)=>s.classList.toggle('active',j===cur));$$('.dot').forEach((d,j)=>d.classList.toggle('on',j===cur));
+  $('#counter').textContent=(cur+1)+' / '+slides.length;$('#progress').style.width=((cur+1)/slides.length*100)+'%';$('#prev').disabled=cur===0;$('#next').disabled=cur===slides.length-1;
+  try{history.replaceState(null,'','#s'+(cur+1))}catch(e){}window.scrollTo(0,0);refreshSelects()}
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,summary'))return;if(e.key==='ArrowRight'||e.key==='PageDown')go(cur+1);if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1)});
+let tx=null;document.addEventListener('touchstart',e=>{tx=e.target.closest('.pycode,.term2,.tblwrap,input,select,.outlog')?null:e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60)go(cur+(dx<0?1:-1));tx=null});
+
+/* ================= resaltado de código ================= */
+const PYKW=new Set('import from as try except finally if elif else for in while def return not and or True False None with break continue class pass raise lambda is'.split(' '));
+const PYBI=new Set('print input int float str len range locals'.split(' '));
+const SQLKW=/\b(SELECT|FROM|WHERE|INSERT INTO|VALUES|UPDATE|SET|DELETE|INNER JOIN|ON|AS|ORDER BY|LIKE|AND|OR|CREATE DATABASE|CREATE TABLE|DROP DATABASE|IF EXISTS|USE|ALTER TABLE|ADD CONSTRAINT|FOREIGN KEY|REFERENCES|PRIMARY KEY|AUTO_INCREMENT|NOT NULL|DEFAULT|ENGINE|INT|VARCHAR|DECIMAL|COUNT|SUM|GROUP BY|LIMIT)\b/g;
+function hlSqlIn(s){return esc(s).replace(SQLKW,'<span class="sqlk">$1</span>')}
+function hlPyLine(line){
+  const re=/(#.*$)|([fFrRbB]?"""[\s\S]*?(?:"""|$)|[fFrRbB]?'''[\s\S]*?(?:'''|$)|[fFrRbB]?"(?:[^"\\]|\\.)*"?|[fFrRbB]?'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)/g;
+  let out='',last=0,m;
+  while((m=re.exec(line))){out+=esc(line.slice(last,m.index));
+    if(m[1])out+=`<span class="cmt">${esc(m[1])}</span>`;
+    else if(m[2])out+=`<span class="stt">${/(INSERT|SELECT|UPDATE|DELETE)\b/.test(m[2])?hlSqlIn(m[2]):esc(m[2])}</span>`;
+    else if(m[3])out+=`<span class="nu">${m[3]}</span>`;
+    else if(m[4])out+=PYKW.has(m[4])?`<span class="kw">${m[4]}</span>`:PYBI.has(m[4])?`<span class="bi">${m[4]}</span>`:`<span class="fn">${m[4]}</span>`;
+    else if(m[5])out+=PYKW.has(m[5])?`<span class="kw">${m[5]}</span>`:esc(m[5]);
+    last=re.lastIndex}
+  return out+esc(line.slice(last));
+}
+/* resalta línea por línea respetando cadenas de varias líneas */
+function hlPy(code){
+  const lines=code.split('\n');const out=[];let inTri=null;
+  for(const L of lines){
+    if(inTri){const k=L.indexOf(inTri);if(k<0){out.push(`<span class="stt">${hlSqlIn(L)}</span>`);continue}
+      out.push(`<span class="stt">${hlSqlIn(L.slice(0,k+3))}</span>`+hlPyLine(L.slice(k+3)));inTri=null;continue}
+    const t=/("""|''')/.exec(L.replace(/#.*$/,''));
+    if(t&&L.split(t[1]).length===2){const k=L.indexOf(t[1]);out.push(hlPyLine(L.slice(0,k))+`<span class="stt">${hlSqlIn(L.slice(k))}</span>`);inTri=t[1];continue}
+    out.push(hlPyLine(L));
+  }
+  return out;
+}
+function showCode(el,code,opts={}){
+  const hl=opts.sql?code.split('\n').map(hlSqlIn):hlPy(code);
+  el.innerHTML=hl.map((h,i)=>`<span class="ln${opts.click?' click':''}${opts.mark&&opts.mark[i+1]?' '+opts.mark[i+1]:''}" data-n="${i+1}">${h||' '}</span>`).join('');
+  el._code=code;
+}
+async function copyText(t,btn){try{await navigator.clipboard.writeText(t);toast('Copiado.')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copiado.')}catch(_){toast('Seleccione el texto y cópielo con Ctrl+C.')}ta.remove()}}
+$$('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+
+/* ================= motor MySQL simulado ================= */
+let SQL=null;
+const ready=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-asm.js';
+  s.onload=()=>initSqlJs().then(x=>{SQL=x;ok()}).catch(ko);s.onerror=()=>ko(new Error('load'));document.head.appendChild(s)});
+/* divide un script en sentencias, quitando comentarios como lo hace MySQL */
+function scanScript(src){
+  const segs=[];let i=0,n=src.length,mode='code',start=0;const stmts=[];let buf='',bs=-1;
+  const pushSeg=(t,a,b)=>{if(b>a)segs.push({t,a,b})};
+  let segStart=0;
+  const flushStmt=(end)=>{const txt=buf.trim();if(txt)stmts.push({text:txt,a:bs,b:end});buf='';bs=-1};
+  while(i<n){
+    const c=src[i],d=src[i+1];
+    if(c==='/'&&d==='*'){pushSeg('code',segStart,i);const j=src.indexOf('*/',i+2);const e=j<0?n:j+2;pushSeg('cm',i,e);i=e;segStart=i;buf+=' ';continue}
+    if((c==='-'&&d==='-'&&/[\s]/.test(src[i+2]||' '))||c==='#'){pushSeg('code',segStart,i);let j=src.indexOf('\n',i);if(j<0)j=n;pushSeg('cm',i,j);i=j;segStart=i;continue}
+    if(c==="'"||c==='"'||c==='`'){let j=i+1;while(j<n){if(src[j]==='\\'){j+=2;continue}if(src[j]===c){if(src[j+1]===c){j+=2;continue}break}j++}
+      if(bs<0)bs=i;buf+=src.slice(i,j+1);i=j+1;continue}
+    if(c===';'){flushStmt(i+1);i++;continue}
+    if(bs<0&&!/\s/.test(c))bs=i;
+    buf+=c;i++;
+  }
+  pushSeg('code',segStart,n);flushStmt(n);
+  return {stmts,segs};
+}
+function topSplit(s){const out=[];let d=0,q=null,b='';for(const c of s){if(q){b+=c;if(c===q)q=null;continue}if(c==="'"||c==='"'||c==='`'){q=c;b+=c;continue}if(c==='(')d++;if(c===')')d--;if(c===','&&d===0){out.push(b);b='';continue}b+=c}if(b.trim())out.push(b);return out.map(x=>x.trim())}
+const unq=s=>s.replace(/`/g,'');
+function regFns(db){
+  db.create_function('CONCAT',(...a)=>a.some(x=>x===null)?null:a.map(x=>typeof x==='number'?fmtNum(x,null):x).join(''));
+  db.create_function('CONCAT_WS',(sep,...a)=>a.filter(x=>x!==null).join(sep));
+  db.create_function('UPPER',x=>x===null?null:String(x).toUpperCase());db.create_function('UCASE',x=>x===null?null:String(x).toUpperCase());
+  db.create_function('LOWER',x=>x===null?null:String(x).toLowerCase());db.create_function('LCASE',x=>x===null?null:String(x).toLowerCase());
+  db.create_function('CEIL',x=>x===null?null:Math.ceil(x));db.create_function('CEILING',x=>x===null?null:Math.ceil(x));
+  db.create_function('FLOOR',x=>x===null?null:Math.floor(x));
+  db.create_function('TRUNCATE',(x,d)=>x===null?null:Math.trunc(x*10**d)/10**d);
+  db.create_function('CHAR_LENGTH',s=>s===null?null:Array.from(String(s)).length);db.create_function('CHARACTER_LENGTH',s=>s===null?null:Array.from(String(s)).length);
+  db.create_function('LENGTH',s=>s===null?null:new TextEncoder().encode(String(s)).length);
+  db.create_function('MOD',(a,b)=>a===null||b===null||b===0?null:a%b);
+  db.create_function('POW',(a,b)=>a**b);db.create_function('POWER',(a,b)=>a**b);db.create_function('SQRT',a=>a<0?null:Math.sqrt(a));
+  db.create_function('NOW',()=>new Date().toISOString().slice(0,19).replace('T',' '));db.create_function('CURDATE',()=>new Date().toISOString().slice(0,10));
+  const fold=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const likeRe=p=>new RegExp('^'+fold(p).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'[\\s\\S]*').replace(/_/g,'[\\s\\S]')+'$');
+  db.create_function('like',(p,v)=>p===null||v===null?null:(likeRe(p).test(fold(v))?1:0));
+  db.create_function('LEFT',(s,n)=>s===null?null:Array.from(String(s)).slice(0,n).join(''));db.create_function('RIGHT',(s,n)=>s===null?null:Array.from(String(s)).slice(-n).join(''));
+}
+function fmtNum(v,scale){if(typeof v!=='number')return v;if(scale===null||scale===undefined){return Number.isInteger(v)?String(v):String(+v.toPrecision(15))}return v.toFixed(scale)}
+
+class MyDB{
+  constructor(){this.reset()}
+  reset(){try{this.db&&this.db.close()}catch(e){}this.db=new SQL.Database();this.db.exec('PRAGMA foreign_keys = ON;');regFns(this.db);this.reg={};this.schema='tienda';this.dbs=['tienda']}
+  tables(){return Object.keys(this.reg)}
+  scaleMap(tables){const m={};tables.forEach(t=>{const r=this.reg[t];if(r)r.cols.forEach(c=>{const x=/^decimal\((\d+),(\d+)\)/.exec(c.type);m[c.name.toLowerCase()]=x?+x[2]:(/^(int|bigint|smallint|tinyint)/.test(c.type)?'int':null)})});return m}
+  /* ---- una sentencia ---- */
+  exec1(st,opt){
+    const s=st.trim(),S=s.replace(/\s+/g,' ');let m;
+    if(/\*\//.test(s.replace(/'[^']*'/g,''))){const near=s.slice(s.indexOf('*/')).split('\n')[0].slice(0,60);return this.err(1064,`You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${near}' at line 1`)}
+    if((m=/^CREATE (DATABASE|SCHEMA)( IF NOT EXISTS)? `?(\w+)`?$/i.exec(S))){const nm=m[3].toLowerCase();if(this.dbs.includes(nm)){return m[2]?{ok:true,warn:true,msg:`1 row(s) affected, 1 warning(s): 1007 Can't create database '${nm}'; database exists`}:this.err(1007,`Can't create database '${nm}'; database exists`)}this.dbs.push(nm);return {ok:true,msg:'1 row(s) affected'}}
+    if((m=/^USE `?(\w+)`?$/i.exec(S))){const nm=m[1].toLowerCase();if(!this.dbs.includes(nm))return this.err(1049,`Unknown database '${nm}'`);this.schema=nm;return {ok:true,msg:'0 row(s) affected'}}
+    if(/^SHOW DATABASES$/i.test(S))return {ok:true,res:{columns:['Database'],values:['information_schema','mysql','performance_schema','sys',...this.dbs].map(x=>[x])},msg:`${4+this.dbs.length} row(s) returned`};
+    if(/^SHOW (FULL )?TABLES$/i.test(S)){const v=this.tables().sort().map(t=>[t]);return {ok:true,res:{columns:['Tables_in_'+this.schema],values:v},msg:`${v.length} row(s) returned`}}
+    if((m=/^(?:DESCRIBE|DESC|SHOW COLUMNS FROM) `?(\w+)`?$/i.exec(S))){const t=this.reg[m[1].toLowerCase()];if(!t)return this.err(1146,`Table '${this.schema}.${m[1]}' doesn't exist`);
+      const v=t.cols.map(c=>[c.name,c.type,c.nul,c.key,c.def,c.extra]);return {ok:true,res:{columns:['Field','Type','Null','Key','Default','Extra'],values:v},msg:`${v.length} row(s) returned`}}
+    if(/^CREATE TABLE/i.test(S))return this.create(s);
+    if((m=/^DROP TABLE( IF EXISTS)? (.+)$/i.exec(S)))return this.drop(m[2],!!m[1]);
+    if((m=/^ALTER\s+TABLE\s+`?(\w+)`?\s+([\s\S]+)$/i.exec(s)))return this.alter(m[1].toLowerCase(),m[2].trim());
+    if(/^UPDATE /i.test(S))return this.update(s,opt);
+    if(/^DELETE /i.test(S)){const mm=/^DELETE FROM `?(\w+)`?(?:\s+WHERE\s+([\s\S]+))?$/i.exec(s);if(mm&&opt.safe&&!this.usesKey(mm[1],mm[2],s))return this.safeErr();}
+    if(/^(TRUNCATE)/i.test(S)){const t=/TRUNCATE (?:TABLE )?`?(\w+)`?/i.exec(S);if(t){try{this.db.exec(`DELETE FROM ${t[1]}`);try{this.db.exec(`DELETE FROM sqlite_sequence WHERE name='${t[1]}'`)}catch(e){}return {ok:true,msg:'0 row(s) affected'}}catch(e){return this.map(e,s)}}}
+    return this.raw(s);
+  }
+  err(code,msg){return {ok:false,code,msg:`Error Code: ${code}. ${msg}`}}
+  safeErr(){return this.err(1175,'You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column. To disable safe mode, toggle the option in Preferences -> SQL Editor and reconnect.')}
+  usesKey(t,where,full){const r=this.reg[t.toLowerCase()];if(/\bLIMIT\s+\d+\s*$/i.test(full))return true;if(!where||!r)return !!(where&&!r);const keys=r.cols.filter(c=>c.key==='PRI'||c.key==='UNI'||c.key==='MUL').map(c=>c.name);return keys.some(k=>new RegExp('\\b'+k+'\\b','i').test(where))}
+  map(e,st){
+    const m0=e.message;let m;const S=st.replace(/\s+/g,' ');
+    if((m=/no such table: (?:main\.)?(\w+)/i.exec(m0)))return this.err(1146,`Table '${this.schema}.${m[1]}' doesn't exist`);
+    if((m=/no such column: ([\w.]+)/i.exec(m0))){const where=/^SELECT/i.test(S)&&new RegExp('WHERE[\\s\\S]*\\b'+m[1].split('.').pop()+'\\b','i').test(S)?'where clause':'field list';return this.err(1054,`Unknown column '${m[1]}' in '${where}'`)}
+    if((m=/NOT NULL constraint failed: \w+\.(\w+)/i.exec(m0))){const cl=/^INSERT INTO `?\w+`?\s*\(([^)]*)\)/i.exec(st);if(cl&&!new RegExp('\\b'+m[1]+'\\b','i').test(cl[1]))return this.err(1364,`Field '${m[1]}' doesn't have a default value`);return this.err(1048,`Column '${m[1]}' cannot be null`)}
+    if((m=/UNIQUE constraint failed: (\w+)\.(\w+)/i.exec(m0))){const r=this.reg[m[1]];const pk=r&&r.cols.find(c=>c.name===m[2]&&c.key==='PRI');return this.err(1062,`Duplicate entry for key '${m[1]}.${pk?'PRIMARY':m[2]}'`)}
+    if(/FOREIGN KEY constraint failed/i.test(m0)){if(/^(DELETE|UPDATE)/i.test(S)&&!this.isChildUpdate(S))return this.err(1451,'Cannot delete or update a parent row: a foreign key constraint fails');return this.err(1452,'Cannot add or update a child row: a foreign key constraint fails')}
+    if((m=/no such function: (\w+)/i.exec(m0)))return this.err(1305,`FUNCTION ${this.schema}.${m[1]} does not exist`);
+    if(/has \d+ columns but \d+ values|\d+ values for \d+ columns|all VALUES must have the same number/i.test(m0))return this.err(1136,"Column count doesn't match value count at row 1");
+    if(/misuse of aggregate/i.test(m0))return this.err(1111,'Invalid use of group function');
+    if(/ambiguous column name: (\S+)/i.test(m0)){m=/ambiguous column name: (\S+)/i.exec(m0);return this.err(1052,`Column '${m[1]}' in field list is ambiguous`)}
+    if((m=/near "([^"]*)": syntax error/i.exec(m0))){const i=st.indexOf(m[1]);const near=i>=0?st.slice(i).replace(/\s+/g,' ').slice(0,60):m[1];return this.err(1064,`You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '${near}' at line 1`)}
+    if(/incomplete input/i.test(m0))return this.err(1064,"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '' at line 1");
+    return {ok:false,msg:'Error: '+m0};
+  }
+  isChildUpdate(S){const t=/^UPDATE `?(\w+)`?/i.exec(S);if(!t)return false;const r=this.reg[t[1].toLowerCase()];return !!(r&&r.fks.length)}
+  rewrite(s){
+    let o='',q=null;for(let i=0;i<s.length;i++){const c=s[i];if(q){o+=c;if(c===q)q=null;continue}if(c==="'"||c==='"'){q=c;o+=c;continue}o+=c==='/'?' * 1.0 / ':c}
+    if(/CONCAT\s*\(/i.test(o)){const sm=this.scaleMap([...o.matchAll(/\b(?:FROM|JOIN)\s+`?(\w+)`?/gi)].map(m=>m[1].toLowerCase()));
+      o=o.replace(/CONCAT\s*\(([^()]*)\)/gi,(all,args)=>'CONCAT('+topSplit(args).map(a=>{const m=/^(?:\w+\.)?`?(\w+)`?$/.exec(a.trim());return m&&typeof sm[m[1].toLowerCase()]==='number'?`printf('%.${sm[m[1].toLowerCase()]}f', ${a.trim()})`:a}).join(', ')+')')}
+    return o;
+  }
+  raw(s0){
+    const s=/^\s*(SELECT|WITH)/i.test(s0)?this.rewrite(s0):s0;
+    const t0=performance.now();
+    try{const before=this.db.getRowsModified();const res=this.db.exec(s);const last=res[res.length-1];const ms=performance.now()-t0;
+      if(/^\s*(SELECT|WITH|EXPLAIN|PRAGMA)/i.test(s)){const r=last||{columns:this.colsOf(s),values:[]};r.columns=r.columns.map(c=>c.replace(/printf\('%\.\d+f', ([^)]+)\)/g,'$1').replace(/ \* 1\.0 \/ /g,' / '));this.format(s0,r);return {ok:true,res:r,msg:`${r.values.length} row(s) returned`,ms}}
+      const ch=this.db.getRowsModified();
+      if(/^\s*INSERT/i.test(s))return {ok:true,msg:ch===1?'1 row(s) affected':`${ch} row(s) affected Records: ${ch}  Duplicates: 0  Warnings: 0`,ms};
+      return {ok:true,msg:`${ch} row(s) affected`,ms};
+    }catch(e){return this.map(e,s0)}
+  }
+  colsOf(s){try{const st=this.db.prepare(s);const c=st.getColumnNames();st.free();return c}catch(e){return []}}
+  /* decimales al estilo MySQL */
+  format(sql,r){
+    const fromT=[...sql.matchAll(/\b(?:FROM|JOIN)\s+`?(\w+)`?/gi)].map(m=>m[1].toLowerCase());
+    const sm=this.scaleMap(fromT);
+    const selM=/^\s*SELECT\s+(?:DISTINCT\s+)?([\s\S]+?)\s+FROM\s/i.exec(sql);
+    let items=selM?topSplit(selM[1]):(/^\s*SELECT\s+([\s\S]+)$/i.exec(sql)?topSplit(/^\s*SELECT\s+(?:DISTINCT\s+)?([\s\S]+?)\s*;?\s*$/i.exec(sql)[1]):[]);
+    const scales=[];
+    const sc=e=>{e=e.trim();let m;
+      if((m=/^ROUND\s*\(([\s\S]*),\s*(\d+)\s*\)$/i.exec(e)))return +m[2];
+      if(/^(ROUND|CEIL|CEILING|FLOOR|COUNT|CHAR_LENGTH|LENGTH)\s*\(/i.test(e))return 'int';
+      if((m=/^AVG\s*\(([\s\S]*)\)$/i.exec(e))){const x=sc(m[1]);return (typeof x==='number'?x:0)+4}
+      if((m=/^(SUM|MIN|MAX)\s*\(([\s\S]*)\)$/i.exec(e)))return sc(m[2]);
+      if((m=/^(?:`?\w+`?\.)?`?(\w+)`?$/.exec(e)))return sm[m[1].toLowerCase()]===undefined?null:sm[m[1].toLowerCase()];
+      let best=null;for(const k in sm){if(typeof sm[k]==='number'&&new RegExp('\\b'+k+'\\b','i').test(e))best=Math.max(best??0,sm[k])}if(/\//.test(e))return (best??0)+4;return best};
+    items.forEach(it=>{const exp=it.replace(/\s+AS\s+[`"']?[^`"']+[`"']?\s*$/i,'');
+      if(/^(?:`?\w+`?\.)?\*$/.test(it.trim())){const tn=/^(\w+)\.\*$/.exec(it.trim());const ts=tn?[tn[1]]:fromT;ts.forEach(t=>{const reg=this.reg[t]||Object.values(this.reg).find(()=>false);if(reg)reg.cols.forEach(c=>scales.push(sm[c.name.toLowerCase()]??null));});}
+      else scales.push(sc(exp))});
+    if(scales.length!==r.columns.length){r.columns.forEach((c,i)=>{scales[i]=sm[c.toLowerCase()]??null})}
+    r.values=r.values.map(row=>row.map((v,i)=>typeof v==='number'?(scales[i]==='int'?String(Math.round(v)):fmtNum(v,typeof scales[i]==='number'?scales[i]:null)):v));
+  }
+  /* ---- DDL ---- */
+  create(s){
+    const m=/^CREATE\s+TABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?\s*\(([\s\S]*)\)\s*([\s\S]*)$/i.exec(s);
+    if(!m)return this.err(1064,"You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '"+s.slice(0,40)+"' at line 1");
+    const name=m[2].toLowerCase();
+    if(this.reg[name])return m[1]?{ok:true,warn:true,msg:`0 row(s) affected, 1 warning(s): 1050 Table '${name}' already exists`}:this.err(1050,`Table '${name}' already exists`);
+    const defs=topSplit(m[3]);const cols=[],fks=[],out=[];let tpk=null;
+    defs.forEach(d=>{const x=/^PRIMARY\s+KEY\s*\(\s*`?(\w+)`?\s*\)$/i.exec(d);if(x)tpk=x[1].toLowerCase()});
+    for(const d of defs){
+      if(/^(CONSTRAINT|FOREIGN\s+KEY)/i.test(d)){const f=/FOREIGN\s+KEY\s*\(\s*`?(\w+)`?\s*\)\s*REFERENCES\s+`?(\w+)`?\s*\(\s*`?(\w+)`?\s*\)/i.exec(d);
+        if(!f)return this.err(1064,"You have an error in your SQL syntax near '"+d.slice(0,40)+"'");
+        if(!this.reg[f[2].toLowerCase()])return this.err(1824,`Failed to open the referenced table '${f[2]}'`);
+        fks.push({col:f[1].toLowerCase(),ref:f[2].toLowerCase(),refcol:f[3],name:`${name}_ibfk_${fks.length+1}`});out.push(d.replace(/^CONSTRAINT\s+`?\w+`?\s+/i,''));continue}
+      if(/^PRIMARY\s+KEY/i.test(d)){const c=/\(\s*`?(\w+)`?/.exec(d)[1].toLowerCase();const cc=cols.find(x=>x.name.toLowerCase()===c);if(cc&&cc.extra)continue;out.push(d);continue}
+      if(/^(UNIQUE|KEY|INDEX|CHECK)/i.test(d)){out.push(d.replace(/^(KEY|INDEX)\s+.*$/i,'')||'');continue}
+      const c=/^`?(\w+)`?\s+(\w+(?:\s*\([^)]*\))?)\s*([\s\S]*)$/.exec(d);
+      if(!c)return this.err(1064,"You have an error in your SQL syntax near '"+d.slice(0,40)+"'");
+      const cn=c[1],ty=c[2].replace(/\s+/g,'').toLowerCase(),rest=c[3];
+      const ai=/AUTO_INCREMENT/i.test(rest),pk=/PRIMARY\s+KEY/i.test(rest)||tpk===cn.toLowerCase();
+      const inl=/\bREFERENCES\b/i.test(rest);
+      const dm=/DEFAULT\s+('([^']*)'|[\w.-]+)/i.exec(rest);
+      const myType=ty.replace(/^integer$/,'int');
+      cols.push({name:cn,type:myType,nul:pk||/NOT\s+NULL/i.test(rest)?'NO':'YES',key:pk?'PRI':(/UNIQUE/i.test(rest)?'UNI':''),def:dm?(dm[2]??dm[1]):null,extra:ai?'auto_increment':'',inline:inl});
+      let r2=rest.replace(/\bREFERENCES\s+`?\w+`?\s*(\([^)]*\))?(\s+ON\s+(DELETE|UPDATE)\s+(CASCADE|SET\s+NULL|RESTRICT|NO\s+ACTION))*/ig,'').replace(/\bUNSIGNED\b/ig,'').replace(/\bCOMMENT\s+'[^']*'/ig,'');
+      if(ai&&pk)out.push(`${cn} INTEGER PRIMARY KEY AUTOINCREMENT`);
+      else out.push(`${cn} ${ty} ${r2.replace(/\bAUTO_INCREMENT\b/ig,'')}`);
+    }
+    fks.forEach(f=>{const c=cols.find(x=>x.name.toLowerCase()===f.col);if(c&&!c.key)c.key='MUL'});
+    try{this.db.exec(`CREATE TABLE ${name} (${out.filter(x=>x.trim()).join(', ')})`)}catch(e){return this.map(e,s)}
+    this.reg[name]={cols,fks};
+    return {ok:true,msg:'0 row(s) affected'};
+  }
+  drop(list,ifx){
+    const names=list.split(',').map(x=>unq(x.trim()).toLowerCase());
+    for(const n of names){
+      if(!this.reg[n]){if(ifx)continue;return this.err(1051,`Unknown table '${this.schema}.${n}'`)}
+      for(const t in this.reg){if(t===n||names.includes(t))continue;const f=this.reg[t].fks.find(f=>f.ref===n);if(f)return this.err(3730,`Cannot drop table '${n}' referenced by a foreign key constraint '${f.name}' on table '${t}'.`)}
+    }
+    this.db.exec('PRAGMA foreign_keys = OFF;');
+    let warn=0;for(const n of names){if(!this.reg[n]){warn++;continue}this.db.exec(`DROP TABLE ${n}`);delete this.reg[n]}
+    this.db.exec('PRAGMA foreign_keys = ON;');
+    return warn?{ok:true,warn:true,msg:`0 row(s) affected, ${warn} warning(s): 1051 Unknown table '${this.schema}.${names.find(n=>!this.reg[n])}'`}:{ok:true,msg:'0 row(s) affected'};
+  }
+  alter(t,rest){
+    const r=this.reg[t];if(!r)return this.err(1146,`Table '${this.schema}.${t}' doesn't exist`);let m;
+    const cnt=()=>{try{return this.db.exec(`SELECT COUNT(*) FROM ${t}`)[0].values[0][0]}catch(e){return 0}};
+    if((m=/^MODIFY\s+(?:COLUMN\s+)?`?(\w+)`?\s+(\w+(?:\s*\([^)]*\))?)\s*([\s\S]*)$/i.exec(rest))){
+      const c=r.cols.find(x=>x.name.toLowerCase()===m[1].toLowerCase());if(!c)return this.err(1054,`Unknown column '${m[1]}' in '${t}'`);
+      c.type=m[2].replace(/\s+/g,'').toLowerCase().replace(/^integer$/,'int');c.nul=/NOT\s+NULL/i.test(m[3])||c.key==='PRI'?'NO':'YES';
+      const dm=/DEFAULT\s+('([^']*)'|[\w.-]+)/i.exec(m[3]);c.def=dm?(dm[2]??dm[1]):null;if(!/AUTO_INCREMENT/i.test(m[3])&&c.key!=='PRI')c.extra='';
+      const x=/^decimal\((\d+),(\d+)\)$/.exec(c.type);if(x){try{this.db.exec(`UPDATE ${t} SET ${c.name} = ROUND(${c.name}, ${x[2]})`)}catch(e){}}
+      const n=cnt();return {ok:true,msg:`${n} row(s) affected Records: ${n}  Duplicates: 0  Warnings: 0`}}
+    if((m=/^ADD\s+(?:CONSTRAINT\s+`?(\w+)`?\s+)?FOREIGN\s+KEY\s*\(\s*`?(\w+)`?\s*\)\s*REFERENCES\s+`?(\w+)`?\s*\(\s*`?(\w+)`?\s*\)([\s\S]*)$/i.exec(rest))){
+      const col=m[2],ref=m[3].toLowerCase(),rc=m[4],extra=(m[5]||'').trim();
+      if(!this.reg[ref])return this.err(1824,`Failed to open the referenced table '${m[3]}'`);
+      const c=r.cols.find(x=>x.name.toLowerCase()===col.toLowerCase());if(!c)return this.err(1072,`Key column '${col}' doesn't exist in table`);
+      const bad=this.db.exec(`SELECT COUNT(*) FROM ${t} WHERE ${col} IS NOT NULL AND ${col} NOT IN (SELECT ${rc} FROM ${ref})`)[0].values[0][0];
+      if(bad)return this.err(1452,`Cannot add or update a child row: a foreign key constraint fails (\`${this.schema}\`.\`#sql-alter\`, CONSTRAINT \`${m[1]||t+'_ibfk_'+(r.fks.length+1)}\` FOREIGN KEY (\`${col}\`) REFERENCES \`${ref}\` (\`${rc}\`))`);
+      const sqlT=this.db.exec(`SELECT sql FROM sqlite_master WHERE type='table' AND name='${t}'`)[0].values[0][0];
+      const newSql=sqlT.replace(/^CREATE TABLE\s+"?\w+"?/i,`CREATE TABLE __tmp_${t}`).replace(/\)\s*$/,`, FOREIGN KEY (${col}) REFERENCES ${ref} (${rc}) ${extra})`);
+      this.db.exec('PRAGMA foreign_keys = OFF;');
+      try{this.db.exec(newSql);this.db.exec(`INSERT INTO __tmp_${t} SELECT * FROM ${t}`);let seq=null;try{seq=this.db.exec(`SELECT seq FROM sqlite_sequence WHERE name='${t}'`)[0]}catch(e){}
+        this.db.exec(`DROP TABLE ${t}`);this.db.exec(`ALTER TABLE __tmp_${t} RENAME TO ${t}`);
+        if(seq){try{this.db.exec(`UPDATE sqlite_sequence SET seq=${seq.values[0][0]} WHERE name='${t}'`)}catch(e){}}}
+      finally{this.db.exec('PRAGMA foreign_keys = ON;')}
+      r.fks.push({col:col.toLowerCase(),ref,refcol:rc,name:m[1]||`${t}_ibfk_${r.fks.length+1}`});if(!c.key)c.key='MUL';
+      const n=cnt();return {ok:true,msg:`${n} row(s) affected Records: ${n}  Duplicates: 0  Warnings: 0`}}
+    if((m=/^RENAME\s+COLUMN\s+`?(\w+)`?\s+TO\s+`?(\w+)`?$/i.exec(rest))){
+      const c=r.cols.find(x=>x.name.toLowerCase()===m[1].toLowerCase());if(!c)return this.err(1054,`Unknown column '${m[1]}' in '${t}'`);
+      try{this.db.exec(`ALTER TABLE ${t} RENAME COLUMN ${c.name} TO ${m[2]}`)}catch(e){return this.map(e,rest)}
+      r.fks.forEach(f=>{if(f.col===c.name.toLowerCase())f.col=m[2].toLowerCase()});c.name=m[2];
+      return {ok:true,msg:'0 row(s) affected Records: 0  Duplicates: 0  Warnings: 0'}}
+    if((m=/^RENAME\s+(?:TO\s+)?`?(\w+)`?$/i.exec(rest))){const nn=m[1].toLowerCase();try{this.db.exec(`ALTER TABLE ${t} RENAME TO ${nn}`)}catch(e){return this.map(e,rest)}this.reg[nn]=r;delete this.reg[t];return {ok:true,msg:'0 row(s) affected'}}
+    if((m=/^ADD\s+(?:COLUMN\s+)?`?(\w+)`?\s+(\w+(?:\s*\([^)]*\))?)\s*([\s\S]*)$/i.exec(rest))&&!/^ADD\s+(CONSTRAINT|FOREIGN|PRIMARY|INDEX|KEY|UNIQUE)/i.test(rest)){
+      const ty=m[2].replace(/\s+/g,'').toLowerCase();let r2=m[3].replace(/\b(FIRST|AFTER\s+`?\w+`?)\s*$/i,'');
+      try{this.db.exec(`ALTER TABLE ${t} ADD COLUMN ${m[1]} ${ty} ${r2.replace(/NOT\s+NULL(?![\s\S]*DEFAULT)/i,'')}`)}catch(e){return this.map(e,rest)}
+      const dm=/DEFAULT\s+('([^']*)'|[\w.-]+)/i.exec(r2);r.cols.push({name:m[1],type:ty,nul:/NOT\s+NULL/i.test(r2)?'NO':'YES',key:'',def:dm?(dm[2]??dm[1]):null,extra:''});
+      const n=cnt();return {ok:true,msg:`0 row(s) affected Records: 0  Duplicates: 0  Warnings: 0`}}
+    if((m=/^DROP\s+(?:COLUMN\s+)?`?(\w+)`?$/i.exec(rest))){const c=r.cols.find(x=>x.name.toLowerCase()===m[1].toLowerCase());if(!c)return this.err(1091,`Can't DROP '${m[1]}'; check that column/key exists`);
+      try{this.db.exec(`ALTER TABLE ${t} DROP COLUMN ${c.name}`)}catch(e){return {ok:false,msg:'El simulador no puede borrar esa columna (tiene una clave). En MySQL real sí es posible.'}}r.cols=r.cols.filter(x=>x!==c);return {ok:true,msg:'0 row(s) affected Records: 0  Duplicates: 0  Warnings: 0'}}
+    return {ok:false,msg:'El simulador admite ALTER TABLE con MODIFY, RENAME COLUMN, RENAME TO, ADD y DROP COLUMN. Para agregar una clave foránea, defínala en el CREATE TABLE.'};
+  }
+  update(s,opt){
+    const m=/^UPDATE\s+`?(\w+)`?\s+SET\s+([\s\S]+?)(?:\s+WHERE\s+([\s\S]+?))?\s*$/i.exec(s);
+    if(!m)return this.raw(s);
+    const t=m[1].toLowerCase();if(!this.reg[t])return this.err(1146,`Table '${this.schema}.${m[1]}' doesn't exist`);
+    if(opt.safe&&!this.usesKey(t,m[3],s))return this.safeErr();
+    let before;try{before=this.db.exec(`SELECT rowid AS __r, * FROM ${t}${m[3]?' WHERE '+m[3]:''}`)[0]}catch(e){return this.map(e,s)}
+    const res=this.raw(s);if(!res.ok)return res;
+    const ids=before?before.values.map(v=>v[0]):[];let changed=0;
+    if(ids.length){const after=this.db.exec(`SELECT rowid AS __r, * FROM ${t} WHERE rowid IN (${ids.join(',')})`)[0];const bm=new Map(before.values.map(v=>[v[0],JSON.stringify(v)]));(after?after.values:[]).forEach(v=>{if(bm.get(v[0])!==JSON.stringify(v))changed++})}
+    return {ok:true,msg:`${changed} row(s) affected Rows matched: ${ids.length}  Changed: ${changed}  Warnings: 0`,ms:res.ms};
+  }
+  /* ---- script completo ---- */
+  run(src,opt={}){
+    opt={safe:true,stop:true,...opt};
+    const {stmts}=scanScript(src);const log=[];
+    for(const st of stmts){
+      const t0=performance.now();let r;
+      try{r=this.exec1(st.text,opt)}catch(e){r={ok:false,msg:'Error: '+e.message}}
+      const action=st.text.replace(/\s+/g,' ')+(/^SELECT/i.test(st.text)&&!/\bLIMIT\b/i.test(st.text)&&/\bFROM\b/i.test(st.text)?' LIMIT 0, 1000':'');
+      log.push({...r,action,ms:r.ms??(performance.now()-t0),stmt:st});
+      if(!r.ok&&opt.stop)break;
+    }
+    return log;
+  }
+}
+
+
+
+const SETUP=`DROP DATABASE IF EXISTS tienda_db;
+CREATE DATABASE tienda_db;
+USE tienda_db;
+
+-- 1. Tabla categorias
+CREATE TABLE categorias (
+    id_categorias INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(255)
+) ENGINE = INNODB;
+
+-- 2. Tabla productos (sin la relación)
+CREATE TABLE productos (
+    id_productos INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    valor DECIMAL(15,3) NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    id_categorias INT
+) ENGINE = INNODB;
+
+-- 3. Relación entre las dos tablas
+ALTER TABLE productos
+ADD CONSTRAINT fk_productos_categorias
+FOREIGN KEY (id_categorias) REFERENCES categorias (id_categorias);
+
+-- 4. Datos
+INSERT INTO categorias (nombre, descripcion) VALUES
+    ('Tecnología', 'Dispositivos electrónicos'),
+    ('Electrodomésticos', 'Equipos para el hogar'),
+    ('Ropa', 'Prendas de vestir'),
+    ('Deportes', 'Artículos deportivos'),
+    ('Alimentos', 'Productos alimenticios');
+
+INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES
+    ('Computador portátil', 2500000, 10, 1),
+    ('Mouse inalámbrico', 85000, 15, 1),
+    ('Teclado mecánico', 180000, 18, 1),
+    ('Monitor 24 pulgadas', 750000, 8, 1),
+    ('Memoria USB 64GB', 35000, 50, 1),
+    ('Disco SSD 1TB', 350000, 20, 1),
+    ('Impresora láser', 650000, 0, 1),
+    ('Audífonos Bluetooth', 150000, 25, 1);`;
+showCode($('#sqlSetup'),SETUP,{sql:true});$('#copySetup').onclick=()=>copyText(SETUP);
+
+let DB=null;
+function freshDB(){if(!DB)DB=new MyDB();DB.reset();DB.dbs=['tienda'];DB.schema='tienda';DB.run(SETUP.replace(/^DROP DATABASE[\s\S]*?USE tienda_db;/,''),{safe:false,stop:false});DB.dbs.push('tienda_db');DB.schema='tienda_db'}
+
+/* --- parámetros %s al estilo del conector --- */
+function sqlLit(v){if(v===null||v===undefined)return 'NULL';if(typeof v==='number')return String(v);return "'"+String(v).replace(/\\/g,'\\\\').replace(/'/g,"''")+"'"}
+function bind(sql,params){let i=0;return sql.replace(/%s/g,()=>sqlLit(params[i++]))}
+function pyVal(v){if(v===null||v===undefined)return 'None';if(typeof v==='number')return String(v);return "'"+String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'"}
+/* convierte una fila de MyDB en cómo la imprime Python */
+function colKinds(res,tables){const sm=DB.scaleMap(tables);return res.columns.map(c=>{const k=sm[c.toLowerCase()];return typeof k==='number'?'dec':k==='int'?'int':'auto'})}
+function pyCell(v,k){if(v===null)return 'None';if(k==='dec')return `Decimal('${v}')`;if(k==='int')return String(v);
+  if(typeof v==='number')return String(v);if(/^-?\d+$/.test(v))return v;if(/^-?\d+\.\d+$/.test(v))return `Decimal('${v}')`;return pyVal(v)}
+function pyRow(row,kinds){const parts=row.map((v,i)=>pyCell(v,kinds[i]));return '('+parts.join(', ')+(parts.length===1?',':'')+')'}
+function exec(sql,params=[]){const s=bind(sql,params);const log=DB.run(s,{safe:false,stop:true});return {sql:s,log,last:log[log.length-1]}}
+function lastId(){return +DB.db.exec('SELECT last_insert_rowid()')[0].values[0][0]}
+function changes(){return DB.db.getRowsModified()}
+function affected(last){const m=/^(\d+) row\(s\) affected/.exec((last&&last.msg)||'');return m?+m[1]:0}
+
+/* --- tablas pintadas --- */
+function prodTable(mark={}){const r=DB.run('SELECT p.id_productos, p.nombre, p.valor, p.stock, p.id_categorias FROM productos AS p ORDER BY p.id_productos;',{safe:false})[0].res;
+  return `<div class="cap">Tabla productos en MySQL</div><div class="tblwrap panel rgrid" style="padding:0;max-height:300px;overflow:auto"><table class="cmp"><thead><tr>${r.columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${r.values.map(v=>`<tr class="${mark[v[0]]||''}">${v.map(x=>`<td>${x===null?'NULL':esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function catTable(mark={}){const r=DB.run('SELECT c.id_categorias, c.nombre, COUNT(p.id_productos) AS productos FROM categorias AS c LEFT JOIN productos AS p ON p.id_categorias = c.id_categorias GROUP BY c.id_categorias, c.nombre ORDER BY c.id_categorias;',{safe:false})[0].res;
+  return `<div class="cap">Tabla categorias en MySQL</div><div class="tblwrap panel rgrid" style="padding:0"><table class="cmp"><thead><tr>${r.columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${r.values.map(v=>`<tr class="${mark[v[0]]||''}">${v.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+const T=(cls,t)=>`<span class="${cls}">${esc(t)}</span>`;
+function errLine(last){const m=/Error Code: (\d+)\. (.*)$/.exec(last.msg||'');return m?`${m[1]} (${m[1]==='1062'?'23000':m[1]==='1452'||m[1]==='1451'?'23000':m[1]==='1054'||m[1]==='1146'?'42S02':'HY000'}): ${m[2]}`:last.msg}
+
+/* ================= portada / CRUD ================= */
+const CRUD=[['C','Crear','INSERT INTO','Agregar un producto nuevo.',`sql = "INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)"
+cursor.execute(sql, ("Cargador USB-C", 45000, 20, 1))
+conexion.commit()`],
+ ['R','Leer','SELECT','Ver los productos guardados.',`cursor.execute("SELECT * FROM productos")
+for fila in cursor.fetchall():
+    print(fila)`],
+ ['U','Actualizar','UPDATE','Cambiar el valor o el stock.',`sql = "UPDATE productos SET valor = %s, stock = %s WHERE id_productos = %s"
+cursor.execute(sql, (95000, 12, 2))
+conexion.commit()`],
+ ['D','Eliminar','DELETE','Quitar un producto.',`sql = "DELETE FROM productos WHERE id_productos = %s"
+cursor.execute(sql, (9,))
+conexion.commit()`]];
+$('#crudCover').innerHTML=CRUD.map(c=>`<div class="cc ${c[0]}"><span class="L">${c[0]}</span><b>${c[1]}</b><small>${c[2]}</small></div>`).join('');
+$('#crud4').innerHTML=CRUD.map((c,i)=>`<button class="cc ${c[0]}" data-i="${i}"><span class="L">${c[0]}</span><b>${c[1]}</b><small>${c[2]}</small></button>`).join('');
+function crudPick(i){$$('#crud4 .cc').forEach((b,k)=>b.classList.toggle('on',k===i));const c=CRUD[i];showCode($('#crudCode'),c[4],{mark:{1:'hl-'+c[0].toLowerCase(),2:'hl-'+c[0].toLowerCase(),3:'hl-'+c[0].toLowerCase()}});$('#crudTxt').innerHTML=`<b style="color:var(--${c[0].toLowerCase()})">${c[0]} · ${c[1]}:</b> ${c[3]} En SQL se usa <code>${c[2]}</code>. ${i===1?'Leer no cambia datos, por eso no lleva commit().':'Cambia datos, por eso termina con conexion.commit().'}`}
+$$('#crud4 .cc').forEach(b=>b.onclick=()=>crudPick(+b.dataset.i));crudPick(0);
+
+/* ================= flujo ================= */
+const FLOW=[['🐍','Su programa','tienda.py','Usted escribe Python. Cuando necesita datos, arma una instrucción SQL como texto y se la pasa al cursor con cursor.execute(sql, datos).'],
+ ['🔌','mysql.connector','la librería','Traduce la llamada de Python al protocolo de MySQL, envía el SQL por la red (puerto 3306) y convierte la respuesta en tuplas de Python.'],
+ ['🗄️','Servidor MySQL','localhost:3306','Revisa usuario y contraseña, ejecuta el SQL sobre la base tienda_db y devuelve las filas o el número de filas afectadas.'],
+ ['📋','Resultado','tuplas / rowcount','Python recibe los datos: con fetchall() una lista de tuplas, como (1, \'Mouse\', Decimal(\'85000.000\'), 15, 1); con rowcount, cuántas filas cambiaron.']];
+$('#flow').innerHTML=FLOW.map((f,i)=>`<button class="fnode" data-i="${i}"><span class="ico" aria-hidden="true">${f[0]}</span><b>${f[1]}</b><small>${f[2]}</small></button>`).join('');
+$$('#flow .fnode').forEach(b=>b.onclick=()=>{$$('#flow .fnode').forEach(x=>x.classList.toggle('on',x===b));const f=FLOW[b.dataset.i];$('#flowTxt').innerHTML=`<b>${f[1]}:</b> ${esc(f[3])}`});$$('#flow .fnode')[1].click();
+
+/* ================= pip ================= */
+$('#pipRun').onclick=()=>{const t=$('#pipTerm');const L=['<span class="pr">&gt;</span> pip install mysql-connector-python','<span class="dim">Collecting mysql-connector-python</span>','<span class="dim">  Downloading mysql_connector_python-9.1.0-cp313-cp313-win_amd64.whl (16.1 MB)</span>','<span class="dim">     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.1/16.1 MB</span>','<span class="dim">Installing collected packages: mysql-connector-python</span>','<span class="ok">Successfully installed mysql-connector-python-9.1.0</span>','','<span class="pr">&gt;</span> python -c "import mysql.connector; print(mysql.connector.__version__)"','9.1.0'];
+  t.innerHTML='';let i=0;const step=()=>{if(i>=L.length)return;t.innerHTML+=(i?'\n':'')+L[i++];setTimeout(step,i<4?350:220)};step()};
+
+/* ================= conexión ================= */
+const CON=`import mysql.connector  # librería para la conexión a la base de datos
+
+try:
+    # 1. Conectar a la base de datos
+    conexion = mysql.connector.connect(
+        host="localhost",
+        port=3306,
+        user="root",
+        password="",
+        database="tienda_db"
+    )
+
+    if conexion.is_connected():
+        print("Conexión exitosa a la base de datos")
+
+except mysql.connector.Error as e:
+    print(f"Error al conectar a la base de datos: {e}")
+
+finally:
+    if "conexion" in locals() and conexion.is_connected():
+        conexion.close()
+        print("Conexión cerrada")`;
+const CONX={1:'<b>import mysql.connector</b> carga la librería. Si no está instalada, el programa se detiene aquí con ModuleNotFoundError.',3:'<b>try:</b> intenta ejecutar el bloque. Si algo falla, salta al except en lugar de cerrarse con un error feo.',5:'<b>mysql.connector.connect(...)</b> abre la conexión con el servidor y devuelve el objeto <code>conexion</code>.',6:'<b>host</b>: dónde está el servidor. "localhost" es este mismo computador.',7:'<b>port</b>: el puerto de MySQL, normalmente 3306.',8:'<b>user</b>: el usuario de MySQL. En una instalación de práctica suele ser root.',9:'<b>password</b>: la contraseña de ese usuario. En XAMPP viene vacía (""). Con MySQL Installer es la que usted puso al instalar.',10:'<b>database</b>: la base con la que se va a trabajar. Equivale al USE tienda_db de Workbench.',13:'<b>is_connected()</b> devuelve True si la conexión está abierta.',14:'<b>print</b> muestra el mensaje en la consola.',16:'<b>except mysql.connector.Error as e</b> atrapa cualquier error de MySQL y lo guarda en e.',17:'Muestra el error real: código y mensaje. Así se sabe si fue la contraseña, la base o el servidor.',19:'<b>finally:</b> se ejecuta siempre, haya error o no. Es el lugar para cerrar la conexión.',20:'Revisa que la variable exista (si connect falló, no existe) y que siga abierta.',21:'<b>close()</b> cierra la conexión y libera el servidor.'};
+showCode($('#conCode'),CON,{click:true});
+$$('#conCode .ln').forEach(l=>l.onclick=()=>{const n=+l.dataset.n;let k=n;while(k>0&&!CONX[k])k--;$$('#conCode .ln').forEach(x=>x.classList.toggle('on',x===l));$('#conTxt').innerHTML=CONX[n]||CONX[k]||'Línea de apoyo.'});
+const CASES=[['✔ Todo bien','ok','<span class="ok">Conexión exitosa a la base de datos</span>\nConexión cerrada','El servidor respondió, el usuario y la contraseña son correctos y la base existe.'],
+ ['Contraseña mala','e','<span class="er">Error al conectar a la base de datos: 1045 (28000): Access denied for user \'root\'@\'localhost\' (using password: YES)</span>','Error 1045: revise user y password. En XAMPP la contraseña de root viene vacía.'],
+ ['Base no existe','e','<span class="er">Error al conectar a la base de datos: 1049 (42000): Unknown database \'tienda_db\'</span>','Error 1049: no se ha ejecutado el script SQL o el nombre está mal escrito. Cree la base en Workbench.'],
+ ['Servidor apagado','e','<span class="er">Error al conectar a la base de datos: 2003 (HY000): Can\'t connect to MySQL server on \'localhost:3306\' (10061)</span>','Error 2003: MySQL no está encendido o el puerto es otro. Inicie el servicio (en XAMPP, botón Start de MySQL).'],
+ ['Falta la librería','e','<span class="er">Traceback (most recent call last):\n  File "conexion.py", line 1, in &lt;module&gt;\n    import mysql.connector\nModuleNotFoundError: No module named \'mysql\'</span>','La librería no está instalada en ese Python. Ejecute python -m pip install mysql-connector-python.']];
+$('#conCases').innerHTML=CASES.map((c,i)=>`<button class="btn sm ${i?'':'on'}" data-i="${i}">${c[0]}</button>`).join('');
+function conCase(i){$$('#conCases .btn').forEach((b,k)=>b.classList.toggle('on',k===i));const c=CASES[i];$('#conOut').innerHTML='<span class="pr">&gt;</span> python conexion.py\n'+c[2];$('#conWhy').innerHTML=c[3]}
+$$('#conCases .btn').forEach(b=>b.onclick=()=>conCase(+b.dataset.i));conCase(0);
+
+/* ================= los 5 pasos ================= */
+const PAT=`conexion = mysql.connector.connect(...)   # 1. conectar
+cursor = conexion.cursor()                    # 2. crear el cursor
+
+sql = "INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)"
+datos = ("Cargador USB-C", 45000, 20, 1)
+cursor.execute(sql, datos)                    # 3. ejecutar
+
+conexion.commit()                             # 4. confirmar (solo si cambia datos)
+
+cursor.close()                                # 5. cerrar
+conexion.close()`;
+const P5=[['1','connect()','Conectar',[1],'Abre la comunicación con el servidor. Se hace una vez al inicio del programa.'],['2','cursor()','Cursor',[2],'El cursor es el "mensajero": lleva cada instrucción SQL al servidor y trae la respuesta. Se crea desde la conexión.'],['3','execute()','Ejecutar',[4,5,6],'Envía el SQL. Los %s se reemplazan por los valores de la tupla datos, en orden. Si hay error, aquí se lanza la excepción.'],['4','commit()','Confirmar',[8],'Guarda definitivamente los cambios de INSERT, UPDATE y DELETE. Un SELECT no lo necesita.'],['5','close()','Cerrar',[10,11],'Cierra primero el cursor y después la conexión. Se pone en el finally para que se cierre aunque haya errores.']];
+$('#steps5').innerHTML=P5.map((p,i)=>`<button data-i="${i}"><b>${p[0]}</b><code>${p[1]}</code><span>${p[2]}</span></button>`).join('');
+function p5(i){$$('#steps5 button').forEach((b,k)=>b.classList.toggle('on',k===i));const m={};P5[i][3].forEach(n=>m[n]='on');showCode($('#patCode'),PAT,{mark:m});$('#patTxt').innerHTML=`<b>${P5[i][0]}. ${P5[i][2]} · ${P5[i][1]}</b><br>${P5[i][4]}`}
+$$('#steps5 button').forEach(b=>b.onclick=()=>p5(+b.dataset.i));p5(0);
+
+/* ================= C · INSERT ================= */
+function cCodeFor(n,v,s,c,commit){return `cursor = conexion.cursor()
+
+sql = """INSERT INTO productos (nombre, valor, stock, id_categorias)
+         VALUES (%s, %s, %s, %s)"""
+datos = (${pyVal(n)}, ${v}, ${s}, ${c})
+
+cursor.execute(sql, datos)
+${commit?'':'# '}conexion.commit()  # sin commit, el registro NO queda guardado
+
+print(f"Producto insertado con id {cursor.lastrowid}")
+cursor.close()`}
+function cShow(){const commit=!$('#cNoCommit').checked;showCode($('#cCode'),cCodeFor($('#cNom').value,$('#cVal').value||0,$('#cSto').value||0,$('#cCat').value||1,commit),{mark:{5:'hl-c',7:'hl-c',8:commit?'hl-c':'hl-d'}})}
+['cNom','cVal','cSto','cCat','cNoCommit'].forEach(id=>$('#'+id).addEventListener('input',cShow));
+function num(v){const x=Number(String(v).replace(',','.'));return isFinite(x)&&String(v).trim()!==''?x:NaN}
+$('#cRun').onclick=async()=>{await ready;const n=$('#cNom').value,v=num($('#cVal').value),s=num($('#cSto').value),c=+$('#cCat').value,commit=!$('#cNoCommit').checked;cShow();
+  const out=$('#cOut');let txt='<span class="pr">&gt;</span> python insertar.py\n';
+  if(isNaN(v)||isNaN(s)){out.innerHTML=txt+T('er','ValueError: valor y stock deben ser números');return}
+  if(!commit)DB.db.exec('BEGIN');
+  const r=exec('INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)',[n,v,s,c]);
+  if(!r.last.ok){if(!commit)DB.db.exec('ROLLBACK');out.innerHTML=txt+T('er','mysql.connector.errors.'+(/^(1452|1451|1062|1048|1364)/.test(errLine(r.last))?'IntegrityError':/^(1054|1146|1064)/.test(errLine(r.last))?'ProgrammingError':'DatabaseError')+': '+errLine(r.last));$('#cTbl').innerHTML=prodTable();return}
+  const id=lastId();txt+=`Producto insertado con id ${id}`;
+  if(!commit){DB.db.exec('ROLLBACK');txt+='\n'+T('dim','(el programa termina y la conexión se cierra sin commit: MySQL deshace el INSERT)');$('#cTbl').innerHTML=prodTable()+`<div class="result warnbox">Python dijo "insertado con id ${id}", pero la fila <b>no está</b> en la tabla: faltó <code>conexion.commit()</code>.</div>`}
+  else $('#cTbl').innerHTML=prodTable({[id]:'newrow'});
+  out.innerHTML=txt;refreshSelects()};
+
+/* ================= inyección ================= */
+function inj(){const t=$('#injIn').value;
+  showCode($('#injBadCode'),`texto = input("Buscar producto: ")
+sql = f"SELECT * FROM productos WHERE nombre = '{texto}'"
+cursor.execute(sql)`,{mark:{2:'hl-d'}});
+  showCode($('#injOkCode'),`texto = input("Buscar producto: ")
+sql = "SELECT * FROM productos WHERE nombre = %s"
+cursor.execute(sql, (texto,))`,{mark:{2:'hl-c',3:'hl-c'}});
+  const bad=`SELECT * FROM productos WHERE nombre = '${t}'`;showCode($('#injBadSql'),bad,{sql:true});
+  showCode($('#injOkSql'),`SELECT * FROM productos WHERE nombre = ${sqlLit(t)}`,{sql:true});
+  if(!DB)return;
+  const L1=DB.run(bad,{safe:false});const l1=L1[L1.length-1];
+  $('#injBadRes').innerHTML=l1.ok?`<div class="cap" style="color:var(--d)">${l1.res.values.length} fila(s) devuelta(s)${l1.res.values.length>1?' · ¡el usuario vio TODOS los productos!':''}</div>`:`<div class="cap" style="color:var(--d)">Error de MySQL: ${esc(errLine(l1))}</div>`;
+  const L2=DB.run(`SELECT * FROM productos WHERE nombre = ${sqlLit(t)}`,{safe:false});const l2=L2[L2.length-1];
+  $('#injOkRes').innerHTML=`<div class="cap" style="color:var(--c)">${l2.ok?l2.res.values.length:0} fila(s) devuelta(s) · solo coincide si existe un producto con ese nombre exacto</div>`}
+$('#injIn').addEventListener('input',inj);$$('[data-inj]').forEach(b=>b.onclick=()=>{$('#injIn').value=b.dataset.inj;inj()});
+
+/* ================= R · SELECT ================= */
+const RT=[['fetchall + for',`cursor = conexion.cursor()
+cursor.execute("SELECT * FROM productos")
+
+resultados = cursor.fetchall()  # lista con todas las filas
+
+for fila in resultados:
+    print(fila)
+
+cursor.close()`,'<b>fetchall()</b> trae todas las filas en una lista. Cada fila es una <b>tupla</b>, en el mismo orden de las columnas. El <b>for</b> recorre la lista y muestra una fila por línea.',null],
+ ['Columnas por nombre',`cursor = conexion.cursor()
+cursor.execute("SELECT id_productos, nombre, valor, stock FROM productos")
+
+for id_p, nombre, valor, stock in cursor.fetchall():
+    print(f"{id_p:>3} | {nombre:<22} | $ {valor:>12,.0f} | {stock:>3} und")
+
+cursor.close()`,'El <b>for</b> puede "desempacar" la tupla en variables con nombre. Con un <b>f-string</b> se da formato: alinear columnas y poner separador de miles.','fmt'],
+ ['fetchone',`cursor = conexion.cursor()
+cursor.execute("SELECT * FROM productos WHERE id_productos = %s", (1,))
+
+fila = cursor.fetchone()  # una sola fila, o None si no hay
+
+if fila:
+    print("Encontrado:", fila)
+else:
+    print("No existe ese producto")
+
+cursor.close()`,'<b>fetchone()</b> trae solo la siguiente fila (o <b>None</b> si no hay). Ideal para buscar por id. Note la coma en <code>(1,)</code>: un solo dato también va en tupla.','one'],
+ ['Buscar con LIKE',`texto = input("Buscar: ")
+
+cursor = conexion.cursor()
+sql = "SELECT id_productos, nombre, valor FROM productos WHERE nombre LIKE %s"
+cursor.execute(sql, (f"%{texto}%",))
+
+for fila in cursor.fetchall():
+    print(fila)
+print(f"{cursor.rowcount} resultado(s)")
+
+cursor.close()`,'Los <b>%</b> del LIKE van <b>dentro del dato</b>, no en el SQL: <code>f"%{texto}%"</code>. El %s del SQL sigue siendo el espacio reservado.','like'],
+ ['dictionary=True',`cursor = conexion.cursor(dictionary=True)
+cursor.execute("SELECT nombre, valor, stock FROM productos LIMIT 3")
+
+for fila in cursor.fetchall():
+    print(fila["nombre"], "→", fila["stock"], "unidades")
+    print(fila)
+
+cursor.close()`,'Con <b>dictionary=True</b> cada fila llega como <b>diccionario</b>: se accede por nombre de columna, <code>fila["nombre"]</code>, en vez de por posición.','dict'],
+ ['Con JOIN',`cursor = conexion.cursor()
+cursor.execute("""
+    SELECT p.nombre, c.nombre, p.valor
+    FROM productos AS p
+    INNER JOIN categorias AS c ON p.id_categorias = c.id_categorias
+""")
+
+for producto, categoria, valor in cursor.fetchall():
+    print(f"{producto} ({categoria}): {valor}")
+
+cursor.close()`,'Cualquier SQL de las clases anteriores funciona igual desde Python, incluido el <b>INNER JOIN</b>.','join']];
+let rI=0;
+$('#rTabs').innerHTML=RT.map((r,i)=>`<button class="btn sm ${i?'':'on'}" data-i="${i}">${r[0]}</button>`).join('');
+function rPick(i){rI=i;$$('#rTabs .btn').forEach((b,k)=>b.classList.toggle('on',k===i));showCode($('#rCode'),RT[i][1]);$('#rTxt').innerHTML=RT[i][2];$('#rParamBox').hidden=RT[i][3]!=='like';$('#rOut').innerHTML='';if(DB)rRun()}
+$$('#rTabs .btn').forEach(b=>b.onclick=()=>rPick(+b.dataset.i));
+function money(x){return Number(x).toLocaleString('en-US',{maximumFractionDigits:0})}
+function rRun(){const k=RT[rI][3];let t=`<span class="pr">&gt;</span> python consultar.py\n`;
+  if(k===null){const r=exec('SELECT * FROM productos;').last.res;const kd=colKinds(r,['productos']);t+=r.values.map(v=>pyRow(v,kd)).join('\n')}
+  else if(k==='fmt'){const r=exec('SELECT id_productos, nombre, valor, stock FROM productos;').last.res;t+=r.values.map(v=>`${String(v[0]).padStart(3)} | ${String(v[1]).padEnd(22)} | $ ${money(v[2]).padStart(12)} | ${String(v[3]).padStart(3)} und`).join('\n')}
+  else if(k==='one'){const r=exec('SELECT * FROM productos WHERE id_productos = %s',[1]).last.res;const kd=colKinds(r,['productos']);t+=r.values.length?'Encontrado: '+pyRow(r.values[0],kd):'No existe ese producto'}
+  else if(k==='like'){const q=$('#rParam').value;const r=exec('SELECT id_productos, nombre, valor FROM productos WHERE nombre LIKE %s',['%'+q+'%']).last.res;const kd=colKinds(r,['productos']);t=`<span class="pr">&gt;</span> python consultar.py\nBuscar: ${T('in',q)}\n`+r.values.map(v=>pyRow(v,kd)).join('\n')+(r.values.length?'\n':'')+`${r.values.length} resultado(s)`}
+  else if(k==='dict'){const r=exec('SELECT nombre, valor, stock FROM productos LIMIT 3;').last.res;const kd=colKinds(r,['productos']);t+=r.values.map(v=>`${v[0]} → ${v[2]} unidades\n{${r.columns.map((c,i)=>`'${c}': ${pyCell(v[i],kd[i])}`).join(', ')}}`).join('\n')}
+  else if(k==='join'){const r=exec('SELECT p.nombre, c.nombre, p.valor FROM productos AS p INNER JOIN categorias AS c ON p.id_categorias = c.id_categorias;').last.res;t+=r.values.map(v=>`${v[0]} (${v[1]}): ${v[2]}`).join('\n')}
+  $('#rOut').innerHTML=t}
+$('#rRun').onclick=async()=>{await ready;rRun()};$('#rParam').addEventListener('input',()=>{if(DB)rRun()});
+
+/* ================= U · UPDATE ================= */
+function uCodeFor(id,v,s){return `id_p = int(input("Id del producto: "))       # ${id}
+valor = float(input("Nuevo valor: "))         # ${v}
+stock = int(input("Nuevo stock: "))           # ${s}
+
+cursor = conexion.cursor()
+sql = "UPDATE productos SET valor = %s, stock = %s WHERE id_productos = %s"
+cursor.execute(sql, (valor, stock, id_p))
+conexion.commit()
+
+if cursor.rowcount > 0:
+    print("Producto actualizado")
+else:
+    print("No existe un producto con ese id")
+
+cursor.close()`}
+function uShow(id){showCode($('#uCode'),uCodeFor(id??$('#uId').value,$('#uVal').value,$('#uSto').value),{mark:{6:'hl-u',7:'hl-u',8:'hl-u'}})}
+['uId','uVal','uSto'].forEach(id=>$('#'+id).addEventListener('input',()=>uShow()));
+async function uRun(forceId){await ready;const id=forceId??+$('#uId').value,v=num($('#uVal').value),s=num($('#uSto').value);uShow(id);
+  let t=`<span class="pr">&gt;</span> python actualizar.py\nId del producto: ${T('in',id)}\nNuevo valor: ${T('in',$('#uVal').value)}\nNuevo stock: ${T('in',$('#uSto').value)}\n`;
+  if(isNaN(v)||isNaN(s)||!Number.isInteger(s)){$('#uOut').innerHTML=t+T('er',`ValueError: invalid literal for int() with base 10: '${$('#uSto').value}'`);return}
+  const r=exec('UPDATE productos SET valor = %s, stock = %s WHERE id_productos = %s',[v,s,id]);const n=affected(r.last);
+  const mt=+((/Rows matched: (\d+)/.exec(r.last.msg||'')||[0,0])[1]);t+=n>0?T('ok','Producto actualizado'):'No existe un producto con ese id';t+='\n'+T('dim',`(cursor.rowcount = ${n})`)+(n===0&&mt>0?'\n'+T('dim','Ojo: el producto sí existe, pero ya tenía esos mismos valores. MySQL cuenta solo las filas que cambiaron, por eso rowcount da 0.'):'');
+  $('#uOut').innerHTML=t;$('#uTbl').innerHTML=prodTable(n?{[id]:'updrow'}:{})}
+$('#uRun').onclick=()=>uRun();$('#uBad').onclick=()=>uRun(999);
+
+/* ================= D · DELETE ================= */
+let dMode='p';
+function dCodeFor(){return dMode==='p'?`id_p = int(input("Id del producto a eliminar: "))
+if input("¿Seguro? (s/n): ").lower() == "s":
+    cursor = conexion.cursor()
+    sql = "DELETE FROM productos WHERE id_productos = %s"
+    cursor.execute(sql, (id_p,))
+    conexion.commit()
+    print("Eliminado" if cursor.rowcount else "No existe ese id")
+    cursor.close()
+else:
+    print("Cancelado")`:`id_c = int(input("Id de la categoría a eliminar: "))
+if input("¿Seguro? (s/n): ").lower() == "s":
+    cursor = conexion.cursor()
+    try:
+        cursor.execute("DELETE FROM categorias WHERE id_categorias = %s", (id_c,))
+        conexion.commit()
+        print("Categoría eliminada")
+    except mysql.connector.Error as e:
+        conexion.rollback()
+        print(f"No se pudo eliminar: {e.msg}")
+    cursor.close()
+else:
+    print("Cancelado")`}
+function dShow(){showCode($('#dCode'),dCodeFor(),{mark:dMode==='p'?{4:'hl-d',5:'hl-d',6:'hl-d'}:{5:'hl-d',6:'hl-d',8:'hl-u',9:'hl-u'}})}
+$$('#dTabs .btn').forEach(b=>b.onclick=()=>{dMode=b.dataset.t;$$('#dTabs .btn').forEach(x=>x.classList.toggle('on',x===b));$('#dLbl').textContent=dMode==='p'?'id_productos':'id_categorias';refreshSelects();dShow();$('#dOut').innerHTML='';$('#dTbl').innerHTML=DB?(dMode==='p'?prodTable():catTable()):''});
+$('#dRun').onclick=async()=>{await ready;const id=+$('#dId').value,ok=$('#dOk').value==='s';
+  let t=`<span class="pr">&gt;</span> python eliminar.py\nId ${dMode==='p'?'del producto':'de la categoría'} a eliminar: ${T('in',id)}\n¿Seguro? (s/n): ${T('in',$('#dOk').value)}\n`;
+  if(!ok){$('#dOut').innerHTML=t+'Cancelado';return}
+  if(dMode==='p'){const before=prodTable({[id]:'delrow'});const r=exec('DELETE FROM productos WHERE id_productos = %s',[id]);const n=affected(r.last);
+    t+=n?T('ok','Eliminado'):'No existe ese id';$('#dOut').innerHTML=t;$('#dTbl').innerHTML=`<div class="cap">Antes (fila que se borra en rojo)</div>`+before+prodTable()}
+  else{const r=exec('DELETE FROM categorias WHERE id_categorias = %s',[id]);
+    if(!r.last.ok){t+=`No se pudo eliminar: ${T('er',(r.last.msg||'').replace(/^Error Code: \d+\. /,''))}`;$('#dOut').innerHTML=t+'\n'+T('dim','(conexion.rollback() deja todo como estaba)');$('#dTbl').innerHTML=catTable()+`<div class="result warnbox">La categoría ${id} tiene productos: la clave foránea no deja borrarla (error 1451). Primero borre o cambie esos productos.</div>`}
+    else{const n=affected(r.last);t+=n?T('ok','Categoría eliminada'):'No existe ese id';$('#dOut').innerHTML=t;$('#dTbl').innerHTML=catTable()}}
+  refreshSelects()};
+
+/* ================= transacción ================= */
+const TX=`cursor = conexion.cursor()
+sql = "INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)"
+try:
+    cursor.execute(sql, ("Parlante", 120000, 5, 1))
+    cursor.execute(sql, ("Balón", 60000, 10, 99))  # la categoría 99 no existe
+    conexion.commit()        # solo llega aquí si las dos funcionaron
+    print("Se guardaron los dos productos")
+except mysql.connector.Error as e:
+    conexion.rollback()      # deshace TODO lo pendiente
+    print("Error:", e.msg)
+    print("Se deshicieron los cambios")
+finally:
+    cursor.close()`;
+showCode($('#txCode'),TX,{mark:{6:'hl-c',9:'hl-d'}});
+$('#txRun').onclick=async()=>{await ready;const before=+DB.db.exec('SELECT COUNT(*) FROM productos')[0].values[0][0];DB.db.exec('BEGIN');
+  const a=exec('INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)',['Parlante',120000,5,1]);const b=exec('INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)',['Balón',60000,10,99]);
+  DB.db.exec('ROLLBACK');const after=+DB.db.exec('SELECT COUNT(*) FROM productos')[0].values[0][0];
+  $('#txOut').innerHTML=`<span class="pr">&gt;</span> python transaccion.py\n${T('er','Error: '+(b.last.msg||'').replace(/^Error Code: \d+\. /,''))}\nSe deshicieron los cambios\n${T('dim',`(productos antes: ${before} · después: ${after} → ni el Parlante quedó guardado)`)}`;$('#txTbl').innerHTML=prodTable()};
+$('#txRun2').onclick=async()=>{await ready;const a=exec('INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)',['Parlante',120000,5,1]);const id=lastId();const b=exec('INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)',['Balón',60000,10,99]);
+  $('#txOut').innerHTML=`<span class="pr">&gt;</span> python transaccion_mala.py\n${T('dim','cursor.execute(... "Parlante" ...); conexion.commit()  ✔')}\n${T('er','Error: '+(b.last.msg||'').replace(/^Error Code: \d+\. /,''))}\n${T('dim','(el Parlante ya se había confirmado: quedó guardado a medias)')}`;$('#txTbl').innerHTML=prodTable({[id]:'newrow'});refreshSelects()};
+
+/* ================= programas completos ================= */
+const ORG=`import mysql.connector  # librería para la conexión a la base de datos
+
+try:
+    # 1. Conectar a la base de datos
+    conexion = mysql.connector.connect(
+        host="localhost",
+        port=3306,
+        user="root",
+        password="",
+        database="tienda_db"
+    )
+
+    if conexion.is_connected():
+        print("Conexión exitosa a la base de datos")
+
+        # 2. Crear el cursor (ejecuta las instrucciones SQL)
+        cursor = conexion.cursor()
+
+        # 3. INSERTAR un producto
+        insert_sql = """INSERT INTO productos (nombre, valor, stock, id_categorias)
+                        VALUES (%s, %s, %s, %s)"""
+        datos = ("Cargador USB-C", 45000, 20, 1)
+
+        cursor.execute(insert_sql, datos)
+        conexion.commit()  # sin commit, el registro NO queda guardado
+        print(f"Producto insertado con id {cursor.lastrowid}")
+
+        # 4. CONSULTAR todos los productos
+        select_sql = "SELECT * FROM productos"
+        cursor.execute(select_sql)
+        resultados = cursor.fetchall()  # trae todas las filas
+
+        # 5. Mostrar los resultados, una fila por línea
+        print("\\nLista de productos:")
+        for fila in resultados:
+            print(fila)
+
+        # 6. Cerrar el cursor
+        cursor.close()
+
+except mysql.connector.Error as e:
+    print(f"Error con la base de datos: {e}")
+
+finally:
+    # 7. Cerrar la conexión siempre
+    if "conexion" in locals() and conexion.is_connected():
+        conexion.close()
+        print("Conexión cerrada")`;
+const FULLCRUD=`"""
+CRUD de productos en consola · Python + MySQL
+Requisito: pip install mysql-connector-python
+"""
+import mysql.connector
+
+CONFIG = {
+    "host": "localhost",
+    "port": 3306,
+    "user": "root",
+    "password": "",
+    "database": "tienda_db",
+}
+
+
+def conectar():
+    return mysql.connector.connect(**CONFIG)
+
+
+def mostrar(cursor):
+    """Imprime el resultado de un SELECT como tabla."""
+    filas = cursor.fetchall()
+    if not filas:
+        print("  (sin resultados)")
+        return
+    columnas = [d[0] for d in cursor.description]
+    anchos = [max(len(str(c)), *(len(str(f[i])) for f in filas)) for i, c in enumerate(columnas)]
+    linea = "+".join("-" * (a + 2) for a in anchos)
+    print(linea)
+    print("|".join(f" {c:<{a}} " for c, a in zip(columnas, anchos)))
+    print(linea)
+    for f in filas:
+        print("|".join(f" {str(v):<{a}} " for v, a in zip(f, anchos)))
+    print(linea)
+
+
+# ---------- C · CREAR ----------
+def insertar(conexion):
+    nombre = input("Nombre: ")
+    valor = float(input("Valor: "))
+    stock = int(input("Stock: "))
+    id_cat = int(input("Id de la categoría: "))
+    cursor = conexion.cursor()
+    sql = "INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)"
+    cursor.execute(sql, (nombre, valor, stock, id_cat))
+    conexion.commit()
+    print(f"Producto guardado con id {cursor.lastrowid}")
+    cursor.close()
+
+
+# ---------- R · LEER ----------
+def listar(conexion):
+    cursor = conexion.cursor()
+    cursor.execute("""
+        SELECT p.id_productos AS id, p.nombre, c.nombre AS categoria, p.valor, p.stock
+        FROM productos AS p
+        INNER JOIN categorias AS c ON p.id_categorias = c.id_categorias
+        ORDER BY p.id_productos""")
+    mostrar(cursor)
+    cursor.close()
+
+
+def buscar(conexion):
+    texto = input("Texto a buscar: ")
+    cursor = conexion.cursor()
+    cursor.execute("SELECT id_productos, nombre, valor, stock FROM productos WHERE nombre LIKE %s",
+                   (f"%{texto}%",))
+    mostrar(cursor)
+    cursor.close()
+
+
+# ---------- U · ACTUALIZAR ----------
+def actualizar(conexion):
+    id_p = int(input("Id del producto: "))
+    valor = float(input("Nuevo valor: "))
+    stock = int(input("Nuevo stock: "))
+    cursor = conexion.cursor()
+    sql = "UPDATE productos SET valor = %s, stock = %s WHERE id_productos = %s"
+    cursor.execute(sql, (valor, stock, id_p))
+    conexion.commit()
+    print("Producto actualizado" if cursor.rowcount else "No existe un producto con ese id")
+    cursor.close()
+
+
+# ---------- D · ELIMINAR ----------
+def eliminar(conexion):
+    id_p = int(input("Id del producto a eliminar: "))
+    if input("¿Seguro? (s/n): ").lower() != "s":
+        print("Cancelado")
+        return
+    cursor = conexion.cursor()
+    cursor.execute("DELETE FROM productos WHERE id_productos = %s", (id_p,))
+    conexion.commit()
+    print("Eliminado" if cursor.rowcount else "No existe un producto con ese id")
+    cursor.close()
+
+
+# ---------- MENÚ ----------
+def main():
+    try:
+        conexion = conectar()
+    except mysql.connector.Error as e:
+        print(f"No se pudo conectar: {e}")
+        return
+
+    print("Conexión exitosa a tienda_db")
+    opciones = {
+        "1": ("Listar productos", listar),
+        "2": ("Buscar producto", buscar),
+        "3": ("Insertar producto", insertar),
+        "4": ("Actualizar producto", actualizar),
+        "5": ("Eliminar producto", eliminar),
+    }
+    while True:
+        print("\\n===== TIENDA =====")
+        for clave, (texto, _) in opciones.items():
+            print(f" {clave}. {texto}")
+        print(" 0. Salir")
+        opcion = input("Opción: ").strip()
+        if opcion == "0":
+            break
+        if opcion in opciones:
+            try:
+                opciones[opcion][1](conexion)
+            except mysql.connector.Error as e:
+                conexion.rollback()
+                print(f"Error de MySQL: {e.msg}")
+            except ValueError:
+                print("Escriba un número válido.")
+        else:
+            print("Opción no válida")
+
+    conexion.close()
+    print("Conexión cerrada. ¡Hasta luego!")
+
+
+if __name__ == "__main__":
+    main()`;
+const FULL=[['Solo conexión','conexion.py','El primer programa: se conecta, avisa si funcionó y cierra la conexión.',CON],['Su código organizado','insertar_y_consultar.py','Conecta, inserta un producto y muestra todos. Es el código de la clase, ordenado en 7 pasos.',ORG],['CRUD completo con menú','tienda.py','El programa completo con menú: listar, buscar, insertar, actualizar y eliminar. Cada operación es una función. Es el que corre en la consola simulada.',FULLCRUD]];
+let fI=0;
+$('#fullTabs').innerHTML=FULL.map((f,i)=>`<button class="btn sm ${i?'':'on'}" data-i="${i}">${f[0]}</button>`).join('');
+function fullPick(i){fI=i;$$('#fullTabs .btn').forEach((b,k)=>b.classList.toggle('on',k===i));const f=FULL[i];$('#fullTxt').innerHTML=`<b class="mono">${f[1]}</b> · ${f[2]}`;
+  const mark={};if(i===2){const L=f[3].split('\n');let sec=null;L.forEach((l,k)=>{if(/C · CREAR/.test(l))sec='hl-c';else if(/R · LEER/.test(l))sec='hl-r';else if(/U · ACTUALIZAR/.test(l))sec='hl-u';else if(/D · ELIMINAR/.test(l))sec='hl-d';else if(/MENÚ/.test(l))sec=null;if(sec&&/^# -/.test(l))mark[k+1]=sec})}
+  showCode($('#fullCode'),f[3],{mark})}
+$$('#fullTabs .btn').forEach(b=>b.onclick=()=>fullPick(+b.dataset.i));fullPick(0);
+$('#fullCopy').onclick=()=>copyText(FULL[fI][3]);
+$('#fullDl').onclick=async()=>{const f=FULL[fI];const data=new Blob([f[3]],{type:'text/x-python'});
+  const dl=window.claude?.use?await window.claude.use('downloads'):null;
+  if(dl){try{await dl.save({filename:f[1],data});toast('Archivo guardado.')}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar. Use "Copiar código".')}return}
+  if(window.claude?.use){toast('La descarga no está disponible aquí. Use "Copiar código".');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=f[1];document.body.appendChild(a);a.click();a.remove()};
+
+/* ================= consola simulada (tienda.py) ================= */
+let sh={state:'menu',data:{}};
+const shOut=()=>$('#shOut');
+function shPrint(html){shOut().innerHTML+=html+'\n';shOut().scrollTop=shOut().scrollHeight}
+function shLog(sql,last){const box=$('#shSql');const ok=last.ok;box.insertAdjacentHTML('beforeend',`<div class="lr ${ok?'ok':'err'}"><span class="ic">${ok?'✔':'✖'}</span><span class="n"></span><span class="a">${esc(sql.replace(/\s+/g,' ').trim())}</span><span class="m">${esc(ok?last.msg:errLine(last))}</span><span class="d"></span></div>`);box.scrollTop=box.scrollHeight}
+function shTable(res){if(!res.values.length){shPrint('  (sin resultados)');return}
+  const cols=res.columns,rows=res.values.map(r=>r.map(v=>v===null?'None':String(v)));const w=cols.map((c,i)=>Math.max(c.length,...rows.map(r=>r[i].length)));
+  const line=w.map(a=>'-'.repeat(a+2)).join('+');shPrint(esc(line));shPrint(esc(cols.map((c,i)=>' '+c.padEnd(w[i])+' ').join('|')));shPrint(esc(line));rows.forEach(r=>shPrint(esc(r.map((v,i)=>' '+v.padEnd(w[i])+' ').join('|'))));shPrint(esc(line))}
+function shRun(sql,params){const r=exec(sql,params);shLog(r.sql,r.last);return r.last}
+function menu(){shPrint('\n===== TIENDA =====\n 1. Listar productos\n 2. Buscar producto\n 3. Insertar producto\n 4. Actualizar producto\n 5. Eliminar producto\n 0. Salir');ask('Opción: ','menu')}
+function ask(p,state){sh.state=state;sh.prompt=p;$('#shPrompt').textContent=p;}
+function shStart(){shOut().innerHTML='';$('#shSql').innerHTML='<div class="lh">cursor.execute(...)</div>';shPrint('<span class="pr">&gt;</span> python tienda.py');shPrint('Conexión exitosa a tienda_db');sh.data={};menu()}
+function shEnter(v){shPrint(`${esc(sh.prompt)}${T('in',v)}`);const s=sh.state,d=sh.data;
+  const needInt=x=>/^-?\d+$/.test(x.trim()),needNum=x=>!isNaN(num(x));
+  if(s==='end'){return}
+  if(s==='menu'){const o=v.trim();
+    if(o==='0'){shPrint('Conexión cerrada. ¡Hasta luego!');shPrint(T('dim','(programa terminado · use "Reiniciar programa")'));ask('','end');return}
+    if(o==='1'){const l=shRun(`SELECT p.id_productos AS id, p.nombre, c.nombre AS categoria, p.valor, p.stock FROM productos AS p INNER JOIN categorias AS c ON p.id_categorias = c.id_categorias ORDER BY p.id_productos`,[]);if(l.ok)shTable(l.res);menu();return}
+    if(o==='2'){ask('Texto a buscar: ','buscar');return}
+    if(o==='3'){ask('Nombre: ','ins_n');return}
+    if(o==='4'){ask('Id del producto: ','upd_i');return}
+    if(o==='5'){ask('Id del producto a eliminar: ','del_i');return}
+    shPrint('Opción no válida');menu();return}
+  if(s==='buscar'){const l=shRun('SELECT id_productos, nombre, valor, stock FROM productos WHERE nombre LIKE %s',['%'+v+'%']);if(l.ok)shTable(l.res);menu();return}
+  if(s==='ins_n'){d.n=v;ask('Valor: ','ins_v');return}
+  if(s==='ins_v'){if(!needNum(v)){shPrint('Escriba un número válido.');menu();return}d.v=num(v);ask('Stock: ','ins_s');return}
+  if(s==='ins_s'){if(!needInt(v)){shPrint('Escriba un número válido.');menu();return}d.s=+v;ask('Id de la categoría: ','ins_c');return}
+  if(s==='ins_c'){if(!needInt(v)){shPrint('Escriba un número válido.');menu();return}
+    const l=shRun('INSERT INTO productos (nombre, valor, stock, id_categorias) VALUES (%s, %s, %s, %s)',[d.n,d.v,d.s,+v]);
+    if(l.ok)shPrint(`Producto guardado con id ${lastId()}`);else shPrint(T('er','Error de MySQL: '+(l.msg||'').replace(/^Error Code: \d+\. /,'')));menu();return}
+  if(s==='upd_i'){if(!needInt(v)){shPrint('Escriba un número válido.');menu();return}d.i=+v;ask('Nuevo valor: ','upd_v');return}
+  if(s==='upd_v'){if(!needNum(v)){shPrint('Escriba un número válido.');menu();return}d.v=num(v);ask('Nuevo stock: ','upd_s');return}
+  if(s==='upd_s'){if(!needInt(v)){shPrint('Escriba un número válido.');menu();return}const l=shRun('UPDATE productos SET valor = %s, stock = %s WHERE id_productos = %s',[d.v,+v,d.i]);const n=affected(l);
+    shPrint(l.ok&&n?'Producto actualizado':'No existe un producto con ese id');menu();return}
+  if(s==='del_i'){if(!needInt(v)){shPrint('Escriba un número válido.');menu();return}d.i=+v;ask('¿Seguro? (s/n): ','del_ok');return}
+  if(s==='del_ok'){if(v.trim().toLowerCase()!=='s'){shPrint('Cancelado');menu();return}const l=shRun('DELETE FROM productos WHERE id_productos = %s',[d.i]);const n=affected(l);shPrint(l.ok&&n?'Eliminado':'No existe un producto con ese id');menu();return}
+}
+$('#shIn').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;e.preventDefault();await ready;const v=e.target.value;e.target.value='';shEnter(v)});
+$('#shRestart').onclick=async()=>{await ready;shStart();$('#shIn').focus()};
+
+/* ================= selects y reinicio ================= */
+function refreshSelects(){if(!DB)return;
+  const p=DB.db.exec('SELECT id_productos, nombre FROM productos ORDER BY id_productos')[0];const c=DB.db.exec('SELECT id_categorias, nombre FROM categorias ORDER BY id_categorias')[0];
+  const opt=(r,keep)=>r?r.values.map(v=>`<option value="${v[0]}" ${String(v[0])===String(keep)?'selected':''}>${v[0]} · ${esc(v[1])}</option>`).join(''):'';
+  const k1=$('#uId').value||'2',k2=$('#cCat').value||'1',k3=$('#dId').value;
+  $('#uId').innerHTML=opt(p,k1);$('#cCat').innerHTML=opt(c,k2)+'<option value="99">99 · (no existe)</option>';$('#dId').innerHTML=dMode==='p'?opt(p,k3||(p&&p.values[p.values.length-1][0])):opt(c,k3||1);}
+$$('[data-reset]').forEach(b=>b.onclick=async()=>{await ready;freshDB();refreshSelects();toast('Se restauraron los datos de tienda_db.');
+  const sl=b.closest('.slide');sl.querySelectorAll('.term2').forEach(t=>{if(t.id!=='shOut')t.innerHTML=''});sl.querySelectorAll('[id$="Tbl"]').forEach(t=>t.innerHTML='');if(sl.dataset.title==='Consola simulada')shStart()});
+
+/* ================= errores ================= */
+const ERRS=[["ModuleNotFoundError: No module named 'mysql'","La librería no está instalada en ese Python. Ejecute python -m pip install mysql-connector-python con el mismo Python que corre el programa."],
+ ['1045 Access denied for user \'root\'@\'localhost\'','Usuario o contraseña incorrectos. En XAMPP la contraseña de root es vacía: password="".'],
+ ["1049 Unknown database 'tienda_db'",'La base no existe. Ejecute primero el script SQL en Workbench.'],
+ ["2003 Can't connect to MySQL server on 'localhost:3306'",'El servidor MySQL está apagado o en otro puerto. Encienda el servicio o revise port.'],
+ ['El INSERT dice "insertado" pero no aparece en Workbench','Falta conexion.commit(). Sin commit, al cerrar la conexión MySQL deshace los cambios.'],
+ ['Not all parameters were used in the SQL statement','La cantidad de %s no coincide con la cantidad de valores de la tupla. Cuente los dos lados.'],
+ ['execute((id)) da error con un solo dato','Un solo dato va en tupla con coma: (id,). Sin la coma no es una tupla.'],
+ ["1146 Table 'tienda_db.producto' doesn't exist",'El nombre de la tabla está mal escrito (producto en vez de productos).'],
+ ["1054 Unknown column 'precio' in 'field list'",'La columna se llama valor. Revise los nombres con DESCRIBE productos; en Workbench.'],
+ ['1452 Cannot add or update a child row: a foreign key constraint fails','El id_categorias no existe en categorias. Use una categoría válida.'],
+ ['1451 Cannot delete or update a parent row','Intenta borrar una categoría que tiene productos. Borre o cambie primero los productos.'],
+ ['Unread result found','Hizo un SELECT y no leyó los resultados antes del siguiente execute. Use fetchall() siempre después de un SELECT.']];
+$('#errs').innerHTML=ERRS.map(([p,f])=>`<button class="err2"><b><code>${esc(p)}</code></b><small>Toque para ver la solución</small><span class="fix">${esc(f)}</span></button>`).join('');
+$$('.err2').forEach(b=>b.onclick=()=>b.classList.toggle('open'));
+
+/* ================= quiz ================= */
+const QUIZ=[
+ {q:'¿Qué librería se instala para conectar Python con MySQL?',o:['pip install mysql','pip install mysql-connector-python','pip install python-sql','No se necesita ninguna'],a:1,e:'Se instala mysql-connector-python y se importa como mysql.connector.'},
+ {q:'¿Para qué sirve el cursor?',o:['Para mover el mouse','Para ejecutar instrucciones SQL y traer los resultados','Para cerrar la conexión','Para crear la base de datos'],a:1,e:'El cursor envía el SQL y recibe la respuesta.'},
+ {q:'¿Qué operaciones necesitan conexion.commit()?',o:['Solo SELECT','INSERT, UPDATE y DELETE','Ninguna','Solo la conexión'],a:1,e:'Las que cambian datos. Un SELECT solo lee.'},
+ {q:'¿Por qué se usa %s en lugar de f-strings para los datos?',o:['Porque es más corto','Para evitar la inyección SQL','Porque los f-strings no existen','Para que sea más rápido'],a:1,e:'Con %s el conector trata el valor como dato, nunca como código SQL.'},
+ {q:'¿Qué devuelve cursor.fetchall()?',o:['Un número','Una lista de tuplas con todas las filas','Solo la primera fila','El SQL ejecutado'],a:1,e:'Cada fila es una tupla con los valores de las columnas.'},
+ {q:'¿Cómo se pasa un solo dato a execute?',o:['(id)','[id','(id,)','id'],a:2,e:'Una tupla de un elemento lleva coma: (id,).'},
+ {q:'Después de un INSERT, ¿qué da el id del registro nuevo?',o:['cursor.rowcount','cursor.lastrowid','fetchone()','conexion.id'],a:1,e:'lastrowid devuelve el valor de AUTO_INCREMENT asignado.'},
+ {q:'Un UPDATE con un id que no existe…',o:['Da error','Devuelve rowcount = 0','Borra la tabla','Crea el registro'],a:1,e:'No es error: simplemente no cambia ninguna fila.'},
+ {q:'¿Qué hace conexion.rollback()?',o:['Guarda los cambios','Deshace los cambios pendientes desde el último commit','Cierra Python','Reinicia MySQL'],a:1,e:'Sirve para el "todo o nada" cuando algo falla.'},
+ {q:'¿Dónde conviene cerrar la conexión?',o:['En el try','En el except','En el finally','No hace falta cerrarla'],a:2,e:'El finally se ejecuta siempre, haya error o no.'}];
+const L='ABCD';const qs=QUIZ.map(()=>null);let pick=null;
+function drawQuiz(){const box=$('#quiz');const qi=qs.findIndex(x=>!x);const pts=qs.filter(x=>x&&x.ok).length;
+  if(qi<0){box.innerHTML=`<div class="result"><div class="eyebrow">Quiz terminado</div><div class="big score">${pts} / ${QUIZ.length}</div><p>${pts===10?'¡Perfecto!':pts>=7?'¡Muy bien! Revise las que falló.':'Repase las simulaciones y vuelva a intentarlo.'}</p></div>`+
+      QUIZ.map((q,i)=>`<div class="case-row"><b>${i+1}. ${esc(q.q)}</b><p>Su respuesta: <b>${L[qs[i].pick]}.</b> ${esc(q.o[qs[i].pick])} <span class="pill ${qs[i].ok?'ok':''}">${qs[i].ok?'Correcta':'Incorrecta'}</span></p>${qs[i].ok?'':`<p>Correcta: <b>${L[q.a]}.</b> ${esc(q.o[q.a])}</p>`}</div>`).join('')+`<div><button class="btn" id="qRetry">Repetir quiz</button></div>`;
+    $('#qRetry').onclick=()=>{qs.fill(null);drawQuiz()};return}
+  const q=QUIZ[qi];pick=null;
+  box.innerHTML=`<div class="qhead"><span class="cap score" style="margin:0">Pregunta ${qi+1} de ${QUIZ.length}</span><span class="cap score" style="margin:0">Correctas: ${pts}</span></div><div class="qbar"><div style="width:${qi/QUIZ.length*100}%"></div></div><h3>${esc(q.q)}</h3><div class="q" role="radiogroup">${q.o.map((t,j)=>`<button class="opt" role="radio" aria-checked="false" data-j="${j}"><span class="lt">${L[j]}</span>${esc(t)}</button>`).join('')}</div><div><button class="btn primary" id="qOk" disabled>Confirmar respuesta</button></div>`;
+  const opts=[...box.querySelectorAll('.opt')];
+  opts.forEach(b=>b.onclick=()=>{pick=+b.dataset.j;opts.forEach(x=>{x.classList.toggle('picked',x===b);x.setAttribute('aria-checked',x===b)});$('#qOk').disabled=false});
+  $('#qOk').onclick=()=>{const ok=pick===q.a;qs[qi]={pick,ok};opts.forEach(x=>x.disabled=true);opts[q.a].classList.add('right');if(!ok)opts[pick].classList.add('wrong');
+    $('#qOk').parentElement.innerHTML=`<div class="result" style="margin-bottom:10px"><b>${ok?'¡Correcto!':'Incorrecto.'}</b> ${esc(q.e)}</div><button class="btn primary" id="qNext">${qi===QUIZ.length-1?'Ver resultado':'Siguiente pregunta'}</button>`;
+    $('#qNext').onclick=drawQuiz;$('#qNext').focus()}}
+drawQuiz();
+
+/* ================= arranque ================= */
+cShow();uShow();dShow();inj();
+ready.then(()=>{freshDB();refreshSelects();cShow();uShow();inj();rPick(0);shStart();$('#cTbl').innerHTML=prodTable();$('#uTbl').innerHTML=prodTable();$('#dTbl').innerHTML=prodTable()})
+ .catch(()=>{toast('Las simulaciones necesitan internet para cargar el motor.');['#cOut','#rOut','#uOut','#dOut','#shOut'].forEach(s=>$(s).innerHTML='<span class="er">No se pudo cargar el motor de la simulación. Revise su conexión a internet.</span>')});
+
+/* ================= PDF ================= */
+function loadScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('load'));document.head.appendChild(s)})}
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+(async()=>{const downloads=window.claude?.use?await window.claude.use('downloads'):null;if(window.claude?.use&&!downloads){$('#fullDl').hidden=true;return}
+  const btn=$('#pdfBtn');btn.hidden=false;
+  btn.onclick=async()=>{btn.disabled=true;const back=cur;
+    try{toast('Preparando el PDF…',true);await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      try{await document.fonts.ready}catch(e){}document.documentElement.classList.add('exporting');
+      const bg=getComputedStyle(document.body).backgroundColor;const rgb=(bg.match(/\d+/g)||[238,242,246]).slice(0,3).map(Number);const {jsPDF}=window.jspdf;let pdf=null;
+      for(let i=0;i<slides.length;i++){toast(`Generando página ${i+1} de ${slides.length}…`,true);go(i);await frame();
+        const canvas=await html2canvas(slides[i],{scale:2,backgroundColor:bg,logging:false});const W=1280,pad=48,w=W-pad*2,h=Math.round(canvas.height*w/canvas.width),H=Math.max(720,h+pad*2),o=W>H?'landscape':'portrait';
+        if(!pdf)pdf=new jsPDF({orientation:o,unit:'px',format:[W,H],hotfixes:['px_scaling']});else pdf.addPage([W,H],o);
+        pdf.setFillColor(rgb[0],rgb[1],rgb[2]);pdf.rect(0,0,W,H,'F');pdf.addImage(canvas.toDataURL('image/jpeg',.9),'JPEG',pad,Math.round((H-h)/2),w,h)}
+      document.documentElement.classList.remove('exporting');go(back);const name='Clase08-Python-MySQL-CRUD.pdf';
+      if(downloads){toast('Confirme la descarga en la ventana que aparece.',true);await downloads.save({filename:name,data:pdf.output('blob')})}else pdf.save(name);toast('PDF guardado.')}
+    catch(e){document.documentElement.classList.remove('exporting');go(back);const c=e&&e.code;if(c==='declined')toast('Descarga cancelada.');else if(['unavailable','not_granted','capability_disabled','capability_removed'].includes(c)){toast('La descarga no está disponible en esta vista.');btn.hidden=true}else toast('No se pudo generar el PDF. Revise su conexión e inténtelo de nuevo.')}
+    finally{btn.disabled=false}};
+})();
+
+const m0=(location.hash||'').match(/^#s(\d+)$/);go(m0?parseInt(m0[1],10)-1:0);
+</script>
+
+</body>
+</html>
