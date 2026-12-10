@@ -16,8 +16,6 @@ else:
     print(f"Hola, {name} eres adulto mayor") 
 
 
-
-
 """ 
 Ejercicio 2: ¿Positivo, negativo o cero? 
 Enunciado: Pide un número al usuario y dile si es positivo, negativo o cero. 
@@ -91,7 +89,13 @@ Enunciado: Pide el valor de una compra. Si es mayor o igual a 100000, aplica un 
 print("\n======================================================\n-||-||-||-||-||-||-TIENDA EL PELUDO-||-||-||-||-||-||-\n======================================================")
 ValorCompra = int(input("Ingresa el valor de la compra: "))
 print("--------------------------------------------------¬")
-descuento = int(ValorCompra * 0.1) 
+descuento = int(ValorCompra * 0.1) if ValorCompra >= 100000 else "No hay descuento"
+
+if descuento != "No hay descuento":
+    print(f"=========================\n\tFactura\n=========================\nPor su compra mayor a \n$100.000 en tiendas el peludo\nle vamos a dar un descuento del 10%\nTOTAL A PAGAR: ${ValorCompra - descuento}")
+else:
+    print("=========================\n\tFactura\n=========================\nGracias por su compra\nTOTAL A PAGAR: ${ValorCompra}")
+
 
 if ValorCompra >= 100000:
     ValorCompra -= descuento

@@ -13,16 +13,7 @@
 #if 5 > 2:
 #print("Five is greater than two!")
 
-
-
-""" 
-Python Variables
-    En Python, se crea una variable cuando le asignas un valor:
-"""
-x = 5
-y = "Hello, World!"
-
-
+#===========================================================================================================================
 
 """ 
 Sentencias en Python -  Python Statements
@@ -32,7 +23,7 @@ Sentencias en Python -  Python Statements
 """
 # print("Python is fun!") ejemplo
 
-
+#===========================================================================================================================
 
 """ 
 Python Output / Print
@@ -42,7 +33,7 @@ Python Output / Print
 """
 # print("Hello World!")
 
-
+#===========================================================================================================================
 
 """ 
 Comillas dobles
@@ -62,7 +53,7 @@ Impresión sin línea nueva
 # print("I will print on the same line.")
 #resultado Hello World! I will print on the same line.
 
-
+#===========================================================================================================================
 
 """
 Variables Python
@@ -72,50 +63,14 @@ Variables Python
 x = 5
 y = "John"
 
+#----------------------------------------------------------------------------------------------------------------
+
 """ 
 Las variables no necesitan declararse con ningún tipo en particular, e incluso pueden cambiar de tipo una vez que se hayan establecido.
 """
 x = 4       # x is of type int
 x = "Sally" # x is now of type str
-
-""" 
-Casting 
-    Si quieres especificar el tipo de dato de una variable, esto se puede hacer mediante casting.
-"""
-x = str(3)    # x will be '3'
-y = int(3)    # y will be 3
-z = float(3)  # z will be 3.0
-
-""" 
-Variables Python - Consigue el tipo
-    Puedes obtener el tipo de dato de una variable con la función.type() 
-"""
-x = 5
-y = "John"
-# print(type(x))
-# print(type(y))
-
-
-
-
-#isinstance
-""" 
-Habrá momentos en tu programa en los que necesites verificar que una variable en particular sea de un tipo específico antes de realizar operaciones sobre ella. Aquí es donde la función isinstance() resulta útil.
-Aquí tienes una variable de ejemplo con una cadena asignada:
-"""
-account_balance = '12'
-""" 
-Para ver si account_balance es un entero, puedes verificarlo usando la función isinstance() así:
-"""
-account_balance = '12'
-
-isinstance(account_balance, int) # False
-
-
-
-
-
-
+#----------------------------------------------------------------------------------------------------------------
 """ 
 Variables Python - Case-Sensitive 
     Los nombres de variables son sensibles a mayúsculas y mayúsculas.
@@ -124,7 +79,7 @@ Variables Python - Case-Sensitive
 a = 4
 A = "Sally"
 #A will not overwrite a
-
+#----------------------------------------------------------------------------------------------------------------
 """ 
 Variables Python - Nombres de variables 
     Una variable puede tener un nombre corto (como x e y) o un nombre más descriptivo (edad, nombre de coche, total_volume).
@@ -141,7 +96,7 @@ _my_var = "John"
 myVar = "John"
 MYVAR = "John"
 myvar2 = "John"
-
+#----------------------------------------------------------------------------------------------------------------
 """ 
 Variables Python - Nombres de variables de varias palabras
     Los nombres de variables con más de una palabra pueden ser difíciles de leer. Hay varias técnicas que puedes usar para hacerlos más legibles:
@@ -154,7 +109,7 @@ MyVariableName = "John"
 
 # """ Snake Case """
 my_variable_name = "John"
-
+#----------------------------------------------------------------------------------------------------------------
 """ 
 Variables Python - Asignar múltiples valores 
     Muchos valores a múltiples variables
@@ -162,14 +117,13 @@ Variables Python - Asignar múltiples valores
 """
 x, y, z = "Orange", "Banana", "Cherry"
 #Nota: Asegúrate de que el número de variables coincida con el número de valores, o de lo contrario te dará un error.
-
+#----------------------------------------------------------------------------------------------------------------
 """ 
 Un valor para múltiples variables
         Y puedes asignar el mismo valor a varias variables en una sola línea: 
 """
 x = y = z = "Orange"
-
-
+#----------------------------------------------------------------------------------------------------------------
 """ 
 Variables Python - Unpack a Collection 
     Si tienes una colección de valores en un , etc. Python te permite extraer los valores en variables. Esto se llama UNPACKING.listtuple
@@ -181,43 +135,58 @@ x, y, z = fruits
 # banana
 # cherry
 
+#===========================================================================================================================
+
 """ 
-Python - Global Variables 
-    Variables que se crean fuera de una función (como en todos los ejemplos en las páginas anteriores) se conocen como variables globales. Las variables globales pueden ser utilizadas por todos, tanto dentro de Funciones y fuera.
-    
-x = "awesome"
-
-def myfunc():
-  print("Python is " + x)
-
-myfunc()
-
-Si creas una variable con el mismo nombre dentro de una función, esta variable será local y solo puede usarse dentro de la función. La variable global con el mismo nombre permanecerá como antes, global y con el valor original.
-
-x = "awesome"
-
-def myfunc():
-  x = "fantastic"
-  print("Python is " + x)
-
-myfunc()
-
-print("Python is " + x)
-
-La palabra clave global
-Normalmente, cuando creas una variable dentro de una función, esa variable es local, y solo puede usarse dentro de esa función.
-
-Para crear una variable global dentro de una función, puedes usar la palabra clave.global
-def myfunc():
-  global x
-  x = "fantastic"
-
-myfunc()
-
-print("Python is " + x)
-
+Casting 
+    Si quieres especificar el tipo de dato de una variable, esto se puede hacer mediante casting.
 """
+x = str(3)    # x will be '3'
+y = int(3)    # y will be 3
+z = float(3)  # z will be 3.0
 
+
+#===========================================================================================================================
+
+""" 
+Variables Python - Consigue el tipo
+    Puedes obtener el tipo de dato de una variable con la función.type() 
+"""
+x = 5
+y = "John"
+# print(type(x))
+# print(type(y))
+
+my_int_1 = 56
+my_int_2 = -4
+#print(type(my_int_2))
+
+my_float_1 = -12.0
+my_float_2 = 4.9
+
+floor_div_ints = my_int_1 // my_int_2
+
+#print(type(my_float_1))  <class 'float'>
+#print(type(my_float_2))  <class 'float'>
+#print('Integer Floor Division:', floor_div_ints)
+
+#===========================================================================================================================
+
+#isinstance
+""" 
+Habrá momentos en tu programa en los que necesites verificar que una variable en particular sea de un tipo específico antes de realizar operaciones sobre ella. Aquí es donde la función isinstance() resulta útil.
+Aquí tienes una variable de ejemplo con una cadena asignada:
+"""
+account_balance = '12'
+""" 
+Para ver si account_balance es un entero, puedes verificarlo usando la función isinstance() así:
+"""
+account_balance = '12'
+
+isinstance(account_balance, int) # False
+
+
+#===========================================================================================================================
 
 """ 
 Tipos de datos en Python
@@ -247,6 +216,7 @@ x = bytearray(5)	#bBinary Types: ytearray
 x = memoryview(bytes(5))	#Binary Types: memoryview	
 
 x = None	#NoneType
+#---------------------------------------------------------------------------------------------------------
 """ 
 Establecer el tipo de dato específico
     Si quieres especificar el tipo de dato, puedes usar lo siguiente Funciones constructoras:
@@ -272,9 +242,7 @@ x = bytes(5)	#bytes
 x = bytearray(5)	#bytearray	
 
 x = memoryview(bytes(5))	#memoryview	
-
-
-
+#===========================================================================================================================
 """ 
 Conversión de tipos
     Puedes convertir de un tipo a otro con los métodos , , y :int()float()complex() 
@@ -293,7 +261,7 @@ b = int(y)
 c = complex(x)
 
 #Nota: No puedes convertir números complejos en otro tipo de número.
-
+#===========================================================================================================================
 """ 
 Random Number
     Python no tiene una función para hacer un número aleatorio, pero Python tiene un módulo incorporado llamado random que puede usarse para crear números aleatorios:random()
@@ -305,7 +273,7 @@ Random Number
 # print(random.randrange(1, 10))
 
 
-
+#===========================================================================================================================
 
 """ 
 Python Casting 
@@ -332,8 +300,7 @@ w = float("4.2") # w will be 4.2
 x = str("s1") # x will be 's1'
 y = str(2)    # y will be '2'
 z = str(3.0)  # z will be '3.0'
-
-
+#===========================================================================================================================
 """ NUMERO EN PYTHON """
 
 """ 
@@ -344,7 +311,7 @@ my_int_2 = 4.253
 
 rounded_int_1 = round(my_int_1)
 rounded_int_2 = round(my_int_2, 1)
-
+#-------------------------------------------------------------------
 """ 
 abs(): Devuelve el valor absoluto de un número:
 """
@@ -353,7 +320,7 @@ num = -15
 
 absolute_value = abs(num)
 # print(absolute_value) # 15
-
+#--------------------------------------------------------------------
 """ 
 pow(): eleva un número a la potencia de otro o realiza exponentiación modular.
 """
@@ -363,7 +330,7 @@ result_1 = pow(2, 3)  # Equivalent to 2 ** 3
 result_2 = pow(2, 3, 5)  # (2 ** 3) % 5
 # print(result_2)  # 3
 
-
+#===========================================================================================================================
 
 """ 
 Python Strings
@@ -409,7 +376,7 @@ Check if NOT - Comprueba si no
 # Comprueba si "caro" NO está presente en el siguiente texto:
 txt = "The best things in life are free!"
 #print("expensive" not in txt) True
-
+#===========================================================================================================================
 """ 
 Python - Slicing Strings - Cortes de cadenas
 
@@ -439,7 +406,7 @@ Indexación negativa
 """
 # Descubre a los caracteres: De: "o" en "world!" (posición -5) Para, pero no incluyó: "d" en "world!" (posición -2):
 # print(b[-5:-2]) -5 pocision desde donde inicia la cadena contando de atras a delante -2 donde termina de atras adelante la posicion va desde 1 no desde 0, no existe un índice negativo 0, porque el 0 ya está reservado para el primer elemento desde el inicio
-
+#=======================================================================================================================================================================
 """ 
 Python - Modify Strings - Modificar cadenas
     Python tiene un conjunto de métodos integrados que puedes usar en cadenas.
@@ -481,14 +448,14 @@ a = "Hello, World!"
 phone = '456-147'
 clean = phone.replace('-', '')
 # print(clean)  # Output: 456147
-
+#===========================================================================================================================
 """ 
 Split String - Cuerda partida
     El método split() divide la cadena en subcadenas si encuentra instancias del separador:
 """
 a = "Hello, World!"
 #print(a.split(",")) returns ['Hello', ' World!']
-
+#===========================================================================================================================
 """ 
 join(): Une las cadenas en una colección en una sola cadena con un separador.
 """
@@ -498,14 +465,14 @@ joined_my_str = ' '.join(my_list)
 # print(joined_my_str)  # hello world
 parts = ['apple', 'banana', 'cherry']
 joined = ' - '.join(parts)
-
+#===========================================================================================================================
 """ 
 startswith(prefix): Devuelve un booleano que indica si una cadena comienza con el prefijo especificado.
 """
 my_str = 'hello world'
 starrs_with_hello = my_str.startswith('hello')
 # print(starrs_with_hello) #True
-
+#===========================================================================================================================
 """ 
 endswith(suffix): Devuelve un booleano que indica si una cadena termina con el sufijo especificado.
 """
@@ -513,7 +480,7 @@ my_str = 'hello world'
 
 ends_with_world = my_str.endswith('world')
 # print(ends_with_world)  # True
-
+#===========================================================================================================================
 """ 
 find(substring): Devuelve el índice de la primera ocurrencia de substring, o -1 si no la encuentra.
 """
@@ -521,7 +488,7 @@ my_str = 'hello world'
 
 world_index = my_str.find('world')
 # print(world_index)  # 6
-
+#===========================================================================================================================
 """ 
 count(substring): Devuelve el número de ocurrencias no superpuestas de una subcadena en una cadena.
 """
@@ -529,7 +496,7 @@ my_str = 'hello world'
 
 o_count = my_str.count('o')
 # print(o_count)  # 2
-
+#===========================================================================================================================
 """ 
 isupper(): Devuelve True si la cadena contiene al menos un carácter con distinción de mayúsculas y todas las letras con distinción están en mayúsculas. De lo contrario, devuelve False.
 """
@@ -540,7 +507,7 @@ is_all_upper = my_str.isupper()
 """ 
 islower(): Devuelve True si la cadena contiene al menos un carácter con distinción de mayúsculas y todas las letras con distinción están en minúsculas. De lo contrario, devuelve False.
 """
-
+#===========================================================================================================================
 """ 
 title(): Devuelve una nueva cadena con la primera letra de cada palabra en mayúsculas y las letras restantes en minúsculas.
 """
@@ -549,7 +516,7 @@ my_str = 'hello world'
 title_case_my_str = my_str.title()
 # print(title_case_my_str)  # Hello World
 
-
+#===========================================================================================================================
 
 """ 
 Python - Formato - Cadenas
@@ -576,6 +543,8 @@ Un marcador de posición puede contener código Python, como operaciones matemá
 
 txt = f"The price is {20 * 59} dollars"
 
+#===========================================================================================================================
+
 """ 
 Escape Character
 
@@ -600,7 +569,7 @@ txt = "We are the so-called \"Vikings\" from the north."
 # \f	Form Feed - salto de pagina
 # \ooo  Octal value - valor octal	
 # \xhh	Hex value - 
-
+#===========================================================================================================================
 """ 
 Métodos de cuerdas
 
@@ -654,7 +623,7 @@ translate()	Devuelve una cadena traducida
 upper()	Convierte una cadena a mayúsculas
 zfill()	Rellena la cadena con un número especificado de ceros al principio
 """
-
+#===========================================================================================================================
 
 
 """ 
@@ -705,7 +674,7 @@ x = 200
 print(isinstance(x, int))
 """
 
-
+#===========================================================================================================================
 
 
 """ 
@@ -728,7 +697,7 @@ Python tiene dos operadores de división:
 / - División (devuelve un float)
 // - División de suelo (devuelve un int)
 """
-
+#===========================================================================================================================
 """ 
 Operadores de asignación en Python
 
@@ -753,9 +722,7 @@ Operator   Example      Sameas
 
 
  """
- 
- 
- 
+ #===========================================================================================================================
  
 """ 
 The Walrus Operator
@@ -783,29 +750,7 @@ precio = 10000
 
 # print(precio_final := precio - precio * 0.20)
 
-""" El Operador Ternario 
-
-El operador ternario permite asignar un valor si una condición es verdadera, y otro si es falsa:
-"""
-
-num = 6
-
-x = "WEEKEND!" if num > 5 else "Workday"
-# Nota: El operador ternario no es un operador real, es una expresión condicional, O una frase abreviada de si lo dicen.
-
-""" En lugar de Elif:
-El operador ternario puede usarse en lugar de en sentencias if más largas:elif 
-
-Asignar:
-- "Viernes" si num es 5
-- "Sábado" si num es 6
-- "Domingo" si num es 7
-- si no, asignar "día laborable":
-
-num = 6
-"""
-
-
+#===========================================================================================================================
 
 """ 
 Operadores de comparación
@@ -818,7 +763,7 @@ x = 5
 # print(1 < x < 10)
 
 # print(1 < x and x < 10)
-
+#===========================================================================================================================
 
 """ 
 Operadores de identidad en Python
@@ -848,7 +793,7 @@ x = ["apple", "banana"]
 y = ["apple", "banana"]
 
 # print(x is not y)
-
+#===========================================================================================================================
 
 """ 
 Python Bitwise Operators
@@ -856,7 +801,7 @@ Python Bitwise Operators
 Operadores de bits en Python
 """
 
-
+#===========================================================================================================================
 
 """ 
 Precedencia de Operador en Python
@@ -904,6 +849,122 @@ Adición y La resta tiene la misma precedencia, y por tanto Evaluamos la expresi
 """
 # print(5 + 4 - 7 + 3)
 
+#===========================================================================================================================
+""" El Operador Ternario 
+
+Es especialmente útil cuando quieres tomar una decisión sencilla y asignar un resultado a una variable.
+
+El operador ternario permite asignar un valor si una condición es verdadera, y otro si es falsa:
+
+"""
+
+num = 6
+
+x = "WEEKEND!" if num > 5 else "Workday"
+# Nota: El operador ternario no es un operador real, es una expresión condicional, O una frase abreviada de si lo dicen.
+
+""" En lugar de Elif:
+El operador ternario puede usarse en lugar de en sentencias if más largas:elif 
+
+Asignar:
+- "Viernes" si num es 5
+- "Sábado" si num es 6
+- "Domingo" si num es 7
+- si no, asignar "día laborable":
+
+num = 6
+"""
+# x = "Viernes" if num == 5 else "Sábado" if num == 6 else "Domingo" if num == 7 else "día laborable"
+
+""" 
+Uso de sentencias if
+Estos operadores se pueden usar en condicionales para comparar valores y ejecutar cierto código basado en si el condicional evalúa a True o False.
+
+En Python, el condicional más básico es la declaración if. Aquí está la sintaxis básica:
+"""
+condition = True
+if condition:
+    pass # Code to execute if condition is True
+
+#===========================================================================================================================
+
+""" 
+Funciones 
+También puedes escribir tus propias funciones personalizadas. Para hacerlo, usa la palabra clave def, seguida del nombre que deseas darle a tu función, un par de paréntesis y dos puntos. Luego, en una nueva línea, escribe el código que tu función debería ejecutar. El código que ejecuta la función también se conoce como el cuerpo de la función.
+
+Aquí está un ejemplo de una función personalizada llamada hello que imprime la cadena Hello World en el terminal:
+"""
+
+def hello():
+    print("¡Hello Word!")
+    
+# hello()
+
+""" 
+Usar parámetros y argumentos
+Aquí hay otra función simple que imprime la suma de dos números en el terminal:
+"""
+
+def calculo_sum(a,b):
+    print(a + b)
+    
+""" 
+Puedes ver que nuestra función, calculate_sum, tiene a y b en sus paréntesis, separados por una coma. Esos se llaman parámetros. Piensa en los parámetros como variables de marcador de posición que actúan como "espacios" para los valores que pasas a las funciones cuando las llamas.
+"""
+""" 
+Para usar los parámetros, tienes que pasar "argumentos". Los argumentos son los valores que pasas a una función cuando la llamas.
+
+Aquí está cómo llamar a la función calculate_sum para sumar juntos los números 3 y 1:
+"""
+    
+# calculo_sum(3, 1)
+
+""" 
+    !importante
+        ----------------------------------------
+        Si llamas a la función sin el número correcto de argumentos, obtendrás un TypeError:
+        -----------------------------------------
+"""
+# calculate_sum()
+
+# TypeError: calculate_sum() missing 2 required positional arguments: 'a' and 'b'
+
+""" 
+Argumentos posicionales y por palabra clave
+Los argumentos en calculate_sum(3, 1) son argumentos posicionales. Python los asigna a los parámetros según su posición: 3 va a a y 1 va a b.
+
+Aquí tienes una función donde el orden de los argumentos importa:
+"""
+
+def introduce(name, age):
+    print(f'My name is {name} and I am {age} years old.')
+
+introduce('Alice', 25)
+# My name is Alice and I am 25 years old.
+
+""" 
+También puedes pasar argumentos por palabra clave escribiendo el nombre del parámetro seguido de = y un valor. Python asigna estos argumentos por nombre, así que puedes escribirlos en un orden diferente:
+"""
+
+introduce(age=25, name='Alice')
+# My name is Alice and I am 25 years old.
+
+""" 
+Aquí, name='Alice' pasa 'Alice' al parámetro name. No asigna una variable llamada name afuera de la función.
+
+Puedes combinar argumentos posicionales y por palabra clave, pero los argumentos posicionales deben ir primero:
+"""
+
+
+""" 
+Devolver valores desde funciones
+Las funciones también usan una palabra clave especial return para salir de la función y devolver un valor. Si no usas explícitamente return, Python devolverá None por defecto.
+
+Como aprendiste en la lección sobre operadores de identidad, None representa la ausencia de un valor. Aquí indica que la función no ha devuelto un resultado explícito.
+
+"""
+
+
 
 """ 
 Métodos de lista
@@ -913,8 +974,7 @@ Method	Description
 append()	Adds an element at the end of the list
 clear()	Removes all the elements from the list
 copy()	Returns a copy of the list
-count()	Returns the
-number of elements with the specified value
+count()	Returns the number of elements with the specified value
 extend()	Add the elements of a list (or any iterable), to the end of the current list
 index()	Returns the index of the first element with the specified value
 insert()	Adds an element at the specified position
@@ -1164,36 +1224,7 @@ thislist.sort()
 
 # print(thislist)
 
-"""
-Ejemplo:
 
-Basándote en una lista de frutas, quieres una lista nueva, que contenga únicamente las frutas con la letra "A" en el nombre.
-
-Sin comprensión de listas tendrás que escribir una declaración con una prueba condicional en su interior:for
-"""
-fruits = ["apple", "banana", "cherry", "kiwi", "mango"]
-newlist = []
-
-for x in fruits:
-  if "a" in x:
-    newlist.append(x)
-"""
-Con la comprensión de listas puedes hacer todo eso con una sola línea de código: 
-"""
-fruits = ["apple", "banana", "cherry", "kiwi", "mango"]
-
-newlist = [x for x in fruits if "a" in x]
-
-""" 
-La sintaxis
-newlist = [expression for item in iterable if condition == True]
-El valor de retorno es una lista nueva, dejando la lista antigua sin cambios.
-Condición
-La condición es como un filtro que solo acepta los elementos que evalúan hasta .True
-Ejemplo
-Acepta solo elementos que no sean "apple":
-"""
-newlist = [x for x in fruits if x != "apple"]
 
 """ 
 while
@@ -1219,79 +1250,32 @@ Python - Comprensión de listas
 for
 """
 
-
-""" 
-Funciones 
-También puedes escribir tus propias funciones personalizadas. Para hacerlo, usa la palabra clave def, seguida del nombre que deseas darle a tu función, un par de paréntesis y dos puntos. Luego, en una nueva línea, escribe el código que tu función debería ejecutar. El código que ejecuta la función también se conoce como el cuerpo de la función.
-
-Aquí está un ejemplo de una función personalizada llamada hello que imprime la cadena Hello World en el terminal:
 """
+Ejemplo:
 
-def hello():
-    print("¡Hello Word!")
-    
-# hello()
+Basándote en una lista de frutas, quieres una lista nueva, que contenga únicamente las frutas con la letra "A" en el nombre.
 
-""" 
-Usar parámetros y argumentos
-Aquí hay otra función simple que imprime la suma de dos números en el terminal:
+Sin comprensión de listas tendrás que escribir una declaración con una prueba condicional en su interior:for
 """
+fruits = ["apple", "banana", "cherry", "kiwi", "mango"]
+newlist = []
 
-def calculo_sum(a,b):
-    print(a + b)
-    
-""" 
-Puedes ver que nuestra función, calculate_sum, tiene a y b en sus paréntesis, separados por una coma. Esos se llaman parámetros. Piensa en los parámetros como variables de marcador de posición que actúan como "espacios" para los valores que pasas a las funciones cuando las llamas.
+for x in fruits:
+  if "a" in x:
+    newlist.append(x)
 """
-""" 
-Para usar los parámetros, tienes que pasar "argumentos". Los argumentos son los valores que pasas a una función cuando la llamas.
-
-Aquí está cómo llamar a la función calculate_sum para sumar juntos los números 3 y 1:
+Con la comprensión de listas puedes hacer todo eso con una sola línea de código: 
 """
-    
-# calculo_sum(3, 1)
+fruits = ["apple", "banana", "cherry", "kiwi", "mango"]
 
+newlist = [x for x in fruits if "a" in x]
 """ 
-    !importante
-        ----------------------------------------
-        Si llamas a la función sin el número correcto de argumentos, obtendrás un TypeError:
-        -----------------------------------------
+La sintaxis
+newlist = [expression for item in iterable if condition == True]
+El valor de retorno es una lista nueva, dejando la lista antigua sin cambios.
+Condición
+La condición es como un filtro que solo acepta los elementos que evalúan hasta .True
+Ejemplo
+Acepta solo elementos que no sean "apple":
 """
-# calculate_sum()
-
-# TypeError: calculate_sum() missing 2 required positional arguments: 'a' and 'b'
-
-""" 
-Argumentos posicionales y por palabra clave
-Los argumentos en calculate_sum(3, 1) son argumentos posicionales. Python los asigna a los parámetros según su posición: 3 va a a y 1 va a b.
-
-Aquí tienes una función donde el orden de los argumentos importa:
-"""
-
-def introduce(name, age):
-    print(f'My name is {name} and I am {age} years old.')
-
-introduce('Alice', 25)
-# My name is Alice and I am 25 years old.
-
-""" 
-También puedes pasar argumentos por palabra clave escribiendo el nombre del parámetro seguido de = y un valor. Python asigna estos argumentos por nombre, así que puedes escribirlos en un orden diferente:
-"""
-
-introduce(age=25, name='Alice')
-# My name is Alice and I am 25 years old.
-
-""" 
-Aquí, name='Alice' pasa 'Alice' al parámetro name. No asigna una variable llamada name afuera de la función.
-
-Puedes combinar argumentos posicionales y por palabra clave, pero los argumentos posicionales deben ir primero:
-"""
-
-
-""" 
-Devolver valores desde funciones
-Las funciones también usan una palabra clave especial return para salir de la función y devolver un valor. Si no usas explícitamente return, Python devolverá None por defecto.
-
-Como aprendiste en la lección sobre operadores de identidad, None representa la ausencia de un valor. Aquí indica que la función no ha devuelto un resultado explícito.
-
-"""
+newlist = [x for x in fruits if x != "apple"]
