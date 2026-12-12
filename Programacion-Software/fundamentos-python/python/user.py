@@ -209,38 +209,21 @@ lista_numeros = []
 
 lista_ordenada = []
 
+menor = 0
+
 contador = 0
 
 while contador < 5:
         get_numero = int(input('Ingrese un numero: '))
         lista_numeros.append(get_numero)
+        if menor < lista_numeros[contador]:
+                menor = lista_numeros[contador]
         contador += 1
         
-print(lista_numeros)
+print(f'{lista_numeros} mayor: {menor}')
 
-contador = 1
-i = 0
 
-while True:
-        if contador > 4:
-                contador = 0
-        
-        if i > 4:
-                i = 0
-                
-        if lista_numeros[i] < lista_numeros[contador]:
-                lista_ordenada.insert(i, lista_numeros[i])
-                i += 1
-                print(lista_ordenada[i])
-                
-        
-        
-        contador += 1
-        
-        
-        if len(lista_ordenada) == len(lista_numeros):
-                break        
-        
-print(lista_ordenada)     
-        
 # 
+
+
+
