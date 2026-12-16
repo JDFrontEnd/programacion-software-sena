@@ -1,10 +1,15 @@
 import random
 
-""" suma = 0
+# ====================================================
+# Reto 1. Contador de números positivos y negativos  
+# ====================================================
+
+
+suma = 0
 positivos = 0
 negativos = 0
 
-numeros = int(input("Ingrese un numeros negativos o positivos para finalizar ingrese 0: "))
+numeros = int(input("Ingrese numeros negativos o positivos para finalizar ingrese 0: "))
 
 while numeros != 0:
         if numeros < 0:
@@ -12,16 +17,22 @@ while numeros != 0:
         elif numeros > 0:
                 positivos += 1
         suma += numeros
-        numeros = int(input("Ingrese un numeros negativos o positivos: "))
+        numeros = int(input("Ingrese numeros negativos o positivos: "))
 
-print(f'La suma de los numeros es:  {suma}\nLa cantidad de numeros positivos es: {positivos}\nLa cantidad de numeros negativos es: {negativos}') """
+print(f'La suma de los numeros es:  {suma}\nLa cantidad de numeros positivos es: {positivos}\nLa cantidad de numeros negativos es: {negativos}')
 
-""" numero_secreto = random.randint(1, 50)
+
+
+# ====================================================
+# Reto 2. Adivina el número
+# ====================================================
+
+numero_secreto = random.randint(1, 50)
 
 contador = 0
 
 while True:
-        numero = int(input("Adivina el numero secreto: "))
+        numero = int(input("Adivina el numero secreto entre 1 y 50: "))
         contador += 1
         if numero == numero_secreto:
                 print(f"Ganaste\nTotal de intentos: {contador}")
@@ -29,25 +40,35 @@ while True:
         elif numero < numero_secreto:
                 print("El numero secreto es mayor")
         else:
-                print("El numero secreto es menor") """
+                print("El numero secreto es menor")
+                
+                
+# ====================================================
+# Reto 3. Control de contraseña
+# ====================================================                
 
-""" passward = "python123"
+password = "python123"
 
 intentos = 3
 
 while intentos > 0:
-        get_passward = input("Ingrese la contraseña: ").strip().lower()
-        if get_passward == passward:
+        get_password = input("Ingrese la contraseña: ").strip().lower()
+        if get_password == password:
                 print("Acceso permitido")
                 break
         else:
                 print("Contraseña incorrecta")
         intentos -= 1
         if intentos == 0:
-                print("Cuenta bloqueado") """
+                print("Cuenta bloqueado")
                 
+  
+  
+# ====================================================
+# Reto 4. Registro de números
+# ====================================================    
                 
-""" numeros = []
+numeros = []
 
 contador = 0
 
@@ -59,34 +80,53 @@ get_numeros = int(input("Ingrese un numeros para finalizar ingrese -1: "))
 
 while get_numeros != -1:
         numeros.append(get_numeros)
-        if numeros[contador] > mayor:
+        if contador == 0:
                 mayor = numeros[contador]
-        if numeros[contador] < mayor and numeros[contador] != 0:
                 menor = numeros[contador]
+        else:
+                if numeros[contador] > mayor:
+                        mayor = numeros[contador]
+
+                if numeros[contador] < menor:
+                        menor = numeros[contador]
         contador += 1
         get_numeros = int(input("Ingrese un numeros para finalizar ingrese -1: "))
 
 
-print(f"Lista completa: {numeros}\nCantidad de numeros ingresados: {len(numeros)}\nNumero mayor: {mayor}\nNumero menor: {menor}") """
+print(f"Lista completa: {numeros}\nCantidad de numeros ingresados: {len(numeros)}\nNumero mayor: {mayor}\nNumero menor: {menor}")
 
 
-""" nombres = ["ana", "juan", "pedro", "maria", "carlos"]
+# ====================================================
+# Reto 5. Buscador de nombres
+# ====================================================    
+
+nombres = ["ana", "juan", "pedro", "maria", "carlos"]
 
 get_nombres = input("Ingrese un nombre: ").strip().lower()
 
 contador = 0
 
-while True:
+posicion = -1
+
+encontrado = False
+
+while contador < len(nombres):
         if get_nombres == nombres[contador]:
-                print(f"El nombre {get_nombres} se encuentra en la posicion {contador} de la lista")
-                break
-        else:
-                print(f"El nombre no se encuentra en la lista.")
-        contador += 1
-        get_nombres = input("Ingrese un nombre: ").strip().lower()
-         """
+                encontrado = True 
+                posicion = contador
+                break           
+        contador += 1     
+
+if encontrado:         
+        print(f"El nombre {get_nombres} se encuentra en la posicion {posicion} de la lista") 
+else:
+        print(f"El nombre no se encuentra en la lista.")
          
-"""          
+         
+# ====================================================
+# Reto 6. Elimina los números repetidos
+# ====================================================   
+         
 lista_numeros = []
 
 lista_numeros_sin_repetir = []
@@ -100,9 +140,15 @@ while contador < 10:
                 lista_numeros_sin_repetir.append(get_numeros)
         contador += 1
 
-print(f"Lista completa: {lista_numeros}\nLista sin repetir: {lista_numeros_sin_repetir}") """
+print(f"Lista completa: {lista_numeros}\nLista sin repetir: {lista_numeros_sin_repetir}")
 
-""" productos = ["arroz", "leche", "pan"]
+
+
+# ====================================================
+# Reto 7. Sistema de inventario
+# ====================================================   
+
+productos = ["arroz", "leche", "pan"]
 
 contador = 0
 
@@ -113,7 +159,11 @@ while True:
 
         if opcion == 1:
                 add_producto = input("Ingrese el producto a agregar: ").strip().lower()
-                productos.append(add_producto)
+                if add_producto not in productos:
+                        productos.append(add_producto)
+                else:
+                        print('El producto ya esta ehn el inventario')
+                
         elif opcion == 2:
                 print('----------Inventario----------')
                 while contador < len(productos):
@@ -135,11 +185,16 @@ while True:
         elif opcion == 5:
                 print("Saliendo del programa...")
                 break
-        contador = 0 """
+        contador = 0
         
-""" notas = []        
         
-get_calificaciones = float (input("Ingrese la calificacion (0-5) terminar con -1: "))
+# ====================================================
+# Reto 8. Analizador de calificaciones
+# ====================================================   
+        
+notas = []        
+        
+get_calificaciones = float(input("Ingrese la calificacion (0-5) terminar con -1: "))
 
 aprovados = 0
 reprovados = 0
@@ -147,21 +202,28 @@ reprovados = 0
 suma = 0
 
 while get_calificaciones != -1:
-        notas.append(get_calificaciones)
-        if get_calificaciones >= 3 and get_calificaciones <= 5:
-                aprovados += 1
-        elif get_calificaciones > 0 and get_calificaciones < 3:
-                reprovados += 1
+        if get_calificaciones >= 0 and get_calificaciones <= 5:
+                notas.append(get_calificaciones)
+                if get_calificaciones >= 3 and get_calificaciones <= 5:
+                        aprovados += 1
+                elif get_calificaciones >= 0 and get_calificaciones < 3:
+                        reprovados += 1
+                suma += get_calificaciones
         else:
                 print("Calificacion invalida")
-        suma += get_calificaciones
         get_calificaciones = float (input("Ingrese la calificacion (0-5) terminar con -1: "))
-        
-print(f"Cantidad estudiantes: {len(notas)}\nAprovados: {aprovados}\nReprovados: {reprovados}\nPromedio: {suma / len(notas)}\nNota mas alta: {max(notas)}\nNota mas baja: {min(notas)}")
- """
+   
+   
+if len(notas) > 0:     
+        print(f"Cantidad estudiantes: {len(notas)}\nAprovados: {aprovados}\nReprovados: {reprovados}\nPromedio: {suma / len(notas)}\nNota mas alta: {max(notas)}\nNota mas baja: {min(notas)}")
+else:
+        print('No se ingreso ninguna nota')
 
-""" Reto 6. Cajero automático """
-""" isSaldo = 500000
+# ====================================================
+# Reto 9. Simulador de cajero automático mejorado
+# ====================================================  
+
+isSaldo = 500000
 retiros = []
 consignaciones = []
 contador = 0
@@ -174,7 +236,7 @@ while isPregunta != 5:
                 retirar = int(input('cuanto deseas retirar: '))
                 if retirar > 0 and isSaldo >= retirar:
                         isSaldo -= retirar
-                        retiros.append(f'Dinero retirado: {retirar}')
+                        retiros.append(f'{retirar}')
                         print(f'Dinero retirado: {retirar}\nSaldo: {isSaldo}')
                 else:
                         print('Cantidad inválida o saldo insuficiente')
@@ -184,46 +246,82 @@ while isPregunta != 5:
                         print('No puedes consignar valores negativos ni 0')
                 else:
                         isSaldo += consignar
-                        consignaciones.append(f'Dinero consignado: {consignar}')
+                        consignaciones.append(f'{consignar}')
                         print(f'Dinero consignado: {consignar}\nSaldo: {isSaldo}')     
         elif isPregunta == 4:
                 print('Consignaciones')
                 while contador < len(consignaciones):
-                        print(f'{consignaciones[contador]}')
+                        print(f'Dinero consignado: {consignaciones[contador]}')
                         contador += 1
                 else:
                         contador = 0
                 print('\nRetiros')
                 while contador < len(retiros):
-                        print(f'{retiros[contador]}')
+                        print(f'Dinero retirado: {retiros[contador]}')
                         contador += 1
                 else:
                         contador = 0
         else:
                 print('Comando incorrecto')
         isPregunta =int(input('-----------------------------------\nOpciones disponibles\n1. Consultar saldo\n2. Retirar dinero\n3. Depositar dinero\n4. Ver movimientos\n5. Salir\n-----------------------------------\n¿Que quieres hacer? '))
- """
-        
-        
+
+
+
+# ====================================================
+# Reto A — Encontrar el mayor
+# ====================================================  
+
 lista_numeros = []
-
-lista_ordenada = []
-
-menor = 0
+mayor = 0
 
 contador = 0
 
 while contador < 5:
         get_numero = int(input('Ingrese un numero: '))
+        mayor = get_numero
         lista_numeros.append(get_numero)
-        if menor < lista_numeros[contador]:
-                menor = lista_numeros[contador]
+        if mayor < lista_numeros[contador]:
+                mayor = lista_numeros[contador]
         contador += 1
         
-print(f'{lista_numeros} mayor: {menor}')
-
-
-# 
+print(f'{lista_numeros} mayor: {mayor}')
 
 
 
+# ====================================================
+# Reto B — Eliminar números negativos
+# ====================================================  
+
+numeros = []
+
+positivos = []
+
+contador = 0
+
+while contador < 8:
+        get_numero = int(input('ingrese cualquier numero positivo o negativo: '))
+        numeros.append(get_numero)
+        if get_numero >= 0:
+                positivos.append(get_numero)
+        contador += 1
+
+print(f'Numeros ingresados: {numeros}\nNuemros positivos: {positivos}')
+
+
+# ====================================================
+# Reto C — Contador de palabras
+# ====================================================  
+
+get_words = input('Ingresa una 5 palabras separadas por (,): ').split(',')
+
+Contador = 0
+
+i = 0
+
+while Contador < len(get_words):
+        if len(get_words[Contador].strip()) > 5:
+                 i += 1
+        Contador += 1
+        
+print(f'Palabras con mas de 5 letras: {i}')
+         
