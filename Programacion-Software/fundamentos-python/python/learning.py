@@ -900,6 +900,7 @@ def hello():
     
 # hello()
 
+# --------------
 """ 
 Usar parámetros y argumentos
 Aquí hay otra función simple que imprime la suma de dos números en el terminal:
@@ -956,13 +957,10 @@ Puedes combinar argumentos posicionales y por palabra clave, pero los argumentos
 """
 
 
-""" 
-Devolver valores desde funciones
-Las funciones también usan una palabra clave especial return para salir de la función y devolver un valor. Si no usas explícitamente return, Python devolverá None por defecto.
 
-Como aprendiste en la lección sobre operadores de identidad, None representa la ausencia de un valor. Aquí indica que la función no ha devuelto un resultado explícito.
 
-"""
+
+
 
 
 
@@ -1114,7 +1112,7 @@ El método inserta un ítem en el índice especificado:insert()
 
 thislist = ["apple", "banana", "cherry"]
 thislist.insert(5, "1", '2')
-# ['apple', 'banana', 'watermelon']
+# ['apple', 'banana', 'watermelon'] 
 
 
 """ 
